@@ -19,7 +19,8 @@ export function addQty(lines, product, qty) {
 
 export function findShortages(lines, products) {
   return lines.flatMap((l) => {
-    const stock = products.find((p) => p.id === l.productId)?.stock ?? 0;
+    // Data stok belum ada: jangan menebak, biarkan server yang memeriksa.
+    const stock = products.find((p) => p.id === l.productId)?.stock;
     return l.qty > stock ? [{ ...l, stock, short: roundQty(l.qty - stock) }] : [];
   });
 }

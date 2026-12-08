@@ -1,0 +1,18 @@
+const Icon = ({ d, className = 'size-5' }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+
+const make = (d) => (props) => <Icon d={d} {...props} />;
+
+export const CartIcon = make('M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01');
+export const BoxIcon = make('M12 3l8 4.5v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9');
+export const ChatIcon = make('M4 5h10M20 11v6H9l-5 4V5M8 10h7M8 13h5M18 2v6M15 5h6');
+export const ClipboardIcon = make('M9 4h6v3H9zM9 5H6v16h12V5h-3M9 12h.01M12 12h4M9 16h.01M12 16h4');
+export const ChartIcon = make('M4 4v16h16M9 16v-5M13 16V8M17 16v-3');
+export const SearchIcon = make('M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4');
+export const CheckIcon = make('M5 12.500l4.500 4.500L19 7.500');
+export const AlertIcon = make('M12 8v5M12 16.500h.01M12 3a9 9 0 100 18 9 9 0 000-18z');
+export const OfflineIcon = make('M3 3l18 18M8.500 16a5 5 0 017 0M5 12.500a10 10 0 015-2.700M15 10.200a10 10 0 014 2.300M12 20h.01');
