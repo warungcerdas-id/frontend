@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Token dari Design System v3 */
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #F2F3F1;
+  --color-surface: #FFFFFF;
+  --color-sunken: #E8EBE7;
+  --color-ink: #111513;
+  --color-ink-2: #47504B;
+  --color-ink-3: #677069;
+  --color-hairline: #DFE3DE;
+  --color-line: #BFC6C0;
+  --color-daun: #0F7A4A;
+  --color-kunyit: #FFC21A;
+  --color-kunyit-press: #EEB210;
+  --color-warn-bg: #FFEFD2;
+  --color-warn: #8F4300;
+  --color-danger-bg: #FDE8E6;
+  --color-danger: #B42318;
+  --color-danger-line: #D92D20;
+  --shadow-float: 0 6px 20px rgb(17 21 19 / 0.18);
+  --animate-sheet: sheet-up 280ms cubic-bezier(.2, .8, .2, 1);
+  --animate-rise: rise 220ms cubic-bezier(.2, .8, .2, 1);
+  --animate-shake: shake 240ms ease-in-out;
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+  @keyframes shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-daun); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

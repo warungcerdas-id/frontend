@@ -5,8 +5,8 @@ import { mockProducts } from './products.js';
 
 const round = (n) => Math.round(n * 1000) / 1000;
 
-export function createMockApi({ scenario = null, delay = 500 } = {}) {
-  const products = scenario === 'empty' ? [] : structuredClone(mockProducts);
+export function createMockApi({ scenario = null, delay = 500, seed = mockProducts } = {}) {
+  const products = scenario === 'empty' ? [] : structuredClone(seed);
   const saved = new Map(); // idempotencyKey -> { fingerprint, transaction }
   const summary = { count: 16, total: 413000 };
   let failedOnce = false;

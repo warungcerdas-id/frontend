@@ -61,3 +61,7 @@ test('nama berangka tetap dianggap pencarian biasa', () => {
   assert.equal(isQuickInput('kopi'), false);
   assert.equal(isQuickInput('telur 2 kg'), true);
 });
+
+test('barang yang datanya belum dimuat tidak dianggap stok 0', () => {
+  assert.deepEqual(findShortages(addQty([], kopi, 2), []), []);
+});
