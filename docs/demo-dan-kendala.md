@@ -10,7 +10,7 @@
 ## Kendala dan solusi
 | Kendala | Solusi |
 |---|---|
-| Kontrak API belum ada | Data tiruan di balik service; usulan kontrak ditulis |
+| Kontrak API baru terisi 12 Des | Data tiruan di balik service; diadaptasi ke kontrak tanpa mengubah komponen |
 | Balasan server bisa hilang di sinyal lemah | Kunci idempotensi disimpan bersama keranjang |
 | Vite tidak tersedia saat pengembangan | Diverifikasi dengan esbuild dan Tailwind; jalankan `npm run build` sebelum merge |
 

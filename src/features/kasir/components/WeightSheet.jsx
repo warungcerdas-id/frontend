@@ -5,7 +5,7 @@ import { num, rupiah } from '../lib/format.js';
 
 const PRESETS = ['0,25', '0,5', '1', '2'];
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'];
-const VALID = /^\d{0,4}(,\d{0,3})?$/;
+const VALID = /^\d{0,4}(,\d{0,2})?$/;
 
 export default function WeightSheet({ product, initialQty, onSubmit, onClose }) {
   const [text, setText] = useState(initialQty ? String(initialQty).replace('.', ',') : '');

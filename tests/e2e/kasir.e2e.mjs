@@ -29,6 +29,7 @@ const tile = (page, name) => page.locator('main li button').filter({ hasText: na
 const bar = (page) => page.getByRole('button', { name: /barang · lihat keranjang/ });
 const dialog = (page) => page.locator('dialog[open]');
 const see = (page, text) => page.getByText(text).first().waitFor();
+
 const openCart = async (page) => {
   await bar(page).click();
   await dialog(page).evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished))); // tunggu panel diam
@@ -125,9 +126,9 @@ await check(12, 'Catat koreksi', async (page) => {
   await weigh(page, 'Terigu', '5');
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Lanjutkan, catat koreksi' }).click();
-  await see(page, 'Selisih 1 kg dicatat sebagai koreksi.');
-  await see(page, 'Sisa 0 kg · menipis');
-  return 'Tersimpan, selisih 1 kg dicatat (data tiruan), stok 0 kg';
+  await see(page, 'Selisih stok dicatat sebagai koreksi.');
+  await see(page, 'Sisa -1 kg · menipis');
+  return 'Tersimpan, koreksi dicatat (data tiruan), stok -1 kg seperti backend';
 });
 await check(13, 'Simpan berhasil', async (page) => {
   await tile(page, 'Kopi').click();
@@ -225,19 +226,103 @@ await check(24, 'Simpan saat katalog gagal dimuat', async (page) => {
 }, { query: '?mock=loadfail' });
 
 if (API_APP) {
-  await check(8, 'Total 31.500 (lewat Axios ke stub)', async (page) => {
+  const stub = (path, body) => fetch(`${STUB.replace('/api/v1', '')}${path}`, { method: 'POST', body: JSON.stringify(body ?? {}) }).then((r) => r.json());
+  const login = async (page) => {
+    await page.getByLabel('Username').fill('pakdede');
+    await page.getByLabel('Kata sandi').fill('password123');
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+    await tile(page, 'Barang A').waitFor();
+  };
+  const save = (page) => page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  const calls = () => fetch(`${STUB.replace('/api/v1', '')}/_log`).then((r) => r.json());
+
+  await check(25, 'Login: kosong, salah, benar', async (page) => {
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+    await see(page, 'Isi username.');
+    await see(page, 'Isi kata sandi.');
+    await page.getByLabel('Username').fill('pakdede');
+    await page.getByLabel('Kata sandi').fill('salah');
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+    await see(page, 'Username atau kata sandi salah');
+    await page.getByLabel('Kata sandi').fill('password123');
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+    await tile(page, 'Barang A').waitFor();
+    await page.reload();
+    await tile(page, 'Barang A').waitFor();
+    return 'Pesan isian kosong, pesan salah sandi, masuk berhasil, sesi bertahan setelah dimuat ulang';
+  }, { url: API_APP });
+
+  await check(8, 'Total 31.500 lewat Axios ke backend tiruan', async (page) => {
+    await login(page);
+    await stub('/_state', { calls: [] });
     for (const [name, times] of [['Barang A', 2], ['Barang B', 1], ['Barang C', 3]]) {
       for (let i = 0; i < times; i += 1) await tile(page, name).click();
     }
     assert.match(await bar(page).innerText(), /Rp 31\.500/);
-    await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+    await save(page);
     await see(page, 'Tersimpan, Rp 31.500');
     await see(page, '18 pcs');
-    const log = await (await fetch(`${STUB}/_log`)).json();
-    assert.equal(log.length, 1);
-    assert.equal(log[0].response.total, 31500);
-    assert.ok(log[0].key);
-    return 'Total Rp 31.500; satu POST dengan Idempotency-Key; stok dimuat ulang dari server tiruan';
+    await see(page, /Hari ini · \d+ transaksi/);
+    const [call, ...rest] = await calls();
+    assert.equal(rest.length, 0);
+    assert.ok(call.idempotency_key.length >= 8);
+    assert.deepEqual(call.items, [{ product_id: 1, quantity: 2 }, { product_id: 2, quantity: 1 }, { product_id: 3, quantity: 3 }]);
+    assert.equal(call.allow_negative_stock, false);
+    return 'Total Rp 31.500; satu POST: idempotency_key, items product_id dan quantity, tanpa harga; stok dimuat ulang';
+  }, { url: API_APP });
+
+  await check(26, 'Stok kurang: 409 lalu koreksi', async (page) => {
+    await login(page);
+    for (let i = 0; i < 3; i += 1) await tile(page, 'Barang D').click();
+    await save(page);
+    await see(page, 'Stok Barang D kurang');
+    await see(page, /Tercatat 2 pcs, di keranjang 3 pcs/);
+    await dialog(page).getByRole('button', { name: 'Lanjutkan, catat koreksi' }).click();
+    await see(page, 'Selisih stok dicatat sebagai koreksi.');
+    const sent = (await calls()).at(-1);
+    assert.equal(sent.allow_negative_stock, true);
+    return 'Peringatan dari 409, lanjut mengirim allow_negative_stock=true, koreksi dicatat';
+  }, { url: API_APP });
+
+  await check(27, 'Balasan hilang, keranjang diubah, coba lagi', async (page) => {
+    await login(page);
+    await tile(page, 'Barang A').click();
+    await stub('/_state', { dropReplies: 99 });
+    await save(page);
+    await dialog(page).getByRole('alert').waitFor();
+    await stub('/_state', { dropReplies: 0 });
+    await dialog(page).getByRole('button', { name: 'Tambah Barang A' }).click();
+    await dialog(page).getByRole('button', { name: 'Simpan transaksi' }).click();
+    await see(page, /ternyata sudah tersimpan/);
+    assert.equal(await dialog(page).locator('li').count(), 1);
+    return 'Backend membalas transaksi lama; frontend memberi tahu, keranjang baru tidak dianggap tersimpan';
+  }, { url: API_APP });
+
+  await check(28, 'Balasan hilang, keranjang sama, coba lagi', async (page) => {
+    await login(page);
+    await tile(page, 'Barang B').click();
+    const before = (await calls()).length;
+    await stub('/_state', { dropReplies: 99 });
+    await save(page);
+    await dialog(page).getByRole('alert').waitFor();
+    await stub('/_state', { dropReplies: 0 });
+    await dialog(page).getByRole('button', { name: 'Coba lagi' }).click();
+    await see(page, 'Tersimpan, Rp 12.500');
+    const sent = (await calls()).slice(before);
+    assert.ok(sent.length >= 2);
+    assert.equal(new Set(sent.map((c) => c.idempotency_key)).size, 1);
+    return 'Dua pengiriman memakai kunci yang sama; hasil tampil sebagai tersimpan';
+  }, { url: API_APP });
+
+  await check(29, 'Sesi habis saat menyimpan', async (page) => {
+    await login(page);
+    await tile(page, 'Barang C').click();
+    await stub('/_state', { revoked: true });
+    await save(page);
+    await see(page, 'Masuk dulu untuk membuka halaman itu');
+    await login(page);
+    await see(page, '1 barang · lihat keranjang');
+    return 'Kembali ke login dengan pesan; setelah masuk, keranjang masih ada';
   }, { url: API_APP });
 }
 

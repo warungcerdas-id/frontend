@@ -1,24 +1,45 @@
 import axios from 'axios';
+import { clearToken, emitUnauthorized, getToken } from './auth.js';
 import { ApiError } from './errors.js';
+
+// Sesuai api-contract.md: 15 detik untuk request biasa, 30 detik untuk /health (cold start Render).
+export const TIMEOUT_MS = 15000;
+export const WAKE_TIMEOUT_MS = 30000;
 
 function toApiError(error) {
   const { response, code } = error;
   if (!response) return new ApiError(code === 'ECONNABORTED' || code === 'ETIMEDOUT' ? 'TIMEOUT' : 'NETWORK');
   const { status, data } = response;
-  if (status === 401) return new ApiError('UNAUTHORIZED');
-  if (status === 409 && data?.code) return new ApiError(data.code, { details: data.details, transaction: data.transaction });
-  if (status === 400 || status === 422) return new ApiError('VALIDATION', { details: data?.details });
-  return new ApiError('SERVER');
+  const errorCode = data?.error_code;
+  const message = data?.message;
+  if ([502, 503, 504].includes(status) || errorCode === 'SERVER_TIMEOUT') return new ApiError('TIMEOUT');
+  if (status === 401) return new ApiError('UNAUTHORIZED', { message });
+  if (status === 409 && errorCode === 'INSUFFICIENT_STOCK') {
+    return new ApiError('INSUFFICIENT_STOCK', { details: data.data?.insufficient_items ?? [] });
+  }
+  if (status === 404) return new ApiError('NOT_FOUND', { message });
+  if (status === 400) return new ApiError('VALIDATION', { message, details: data?.errors });
+  return new ApiError('SERVER', { message });
 }
 
 export function createHttp(baseURL) {
-  const http = axios.create({ baseURL, timeout: 10000 });
+  const http = axios.create({ baseURL, timeout: TIMEOUT_MS });
   http.interceptors.request.use((config) => {
-    // Asumsi: halaman login menyimpan token di sini. Perlu disepakati dengan pemilik modul login.
-    const token = globalThis.localStorage?.getItem('wc_token');
+    const token = getToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
   });
-  http.interceptors.response.use((r) => r, (e) => Promise.reject(toApiError(e)));
+  http.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      const apiError = toApiError(error);
+      // Sesi habis di tengah pemakaian: kembali ke login. Login yang salah tidak termasuk.
+      if (apiError.code === 'UNAUTHORIZED' && !String(error.config?.url).includes('/auth/login')) {
+        clearToken();
+        emitUnauthorized();
+      }
+      return Promise.reject(apiError);
+    },
+  );
   return http;
 }

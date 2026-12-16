@@ -1,17 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { EMPTY_CART, loadCart, saveCart } from '../lib/cartStorage.js';
 
-const STORAGE_KEY = 'wc_cart';
-const EMPTY = { lines: [], key: null };
-
-function load() {
-  try {
-    const cart = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    const valid = Array.isArray(cart?.lines) && cart.lines.every((l) => l.productId && l.qty > 0 && l.unitPrice >= 0);
-    return valid ? cart : EMPTY;
-  } catch {
-    return EMPTY;
-  }
-}
+const EMPTY = EMPTY_CART;
+const load = loadCart;
 
 // Keranjang disimpan di perangkat agar tidak hilang saat gagal simpan atau halaman dimuat ulang.
 export function useCart() {
@@ -21,7 +12,7 @@ export function useCart() {
 
   const commit = useCallback((next) => {
     current.current = next;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* penyimpanan penuh atau diblokir */ }
+    saveCart(next);
     setCart(next);
   }, []);
 

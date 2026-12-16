@@ -1,5 +1,8 @@
 # Panduan Kasir
 
+## Masuk
+Masukkan username dan kata sandi, lalu **Masuk**. Kalau sesi habis, aplikasi kembali ke halaman ini dan keranjang tetap ada.
+
 ## Mencatat penjualan
 1. Buka **Kasir**. Barang yang sering dijual ada di **Favorit**.
 2. Ketuk barang. Setiap ketukan menambah satu.

@@ -1,0 +1,46 @@
+import { navigate } from '../../app/router.jsx';
+import { ChevronLeftIcon } from './icons.jsx';
+
+/** Judul halaman tab: judul besar di kiri, satu aksi di kanan. */
+export function TabHeader({ title, action }) {
+  return (
+    <header className="flex items-center justify-between gap-3">
+      <h1 className="text-[30px]/[34px] font-semibold tracking-[-0.03em]">{title}</h1>
+      {action}
+    </header>
+  );
+}
+
+/** Judul halaman dalam. back = alamat halaman induk. */
+export function SubHeader({ title, back, right }) {
+  return (
+    <header className="flex min-h-12 items-center gap-1">
+      <button type="button" aria-label="Kembali" onClick={() => navigate(back)} className="-ml-2 grid size-11 place-items-center rounded-full">
+        <ChevronLeftIcon className="size-6" />
+      </button>
+      <h1 className="flex-1 text-[17px] font-semibold">{title}</h1>
+      {right}
+    </header>
+  );
+}
+
+export const darkAction = 'inline-flex min-h-10 items-center rounded-xl bg-ink px-4 text-[13px] font-semibold text-white';
+
+/** Halaman tab: isi dengan ruang untuk menu bawah. */
+export function TabPage({ children }) {
+  return <main className="mx-auto max-w-md space-y-3 px-4 pt-4 pb-32">{children}</main>;
+}
+
+/** Halaman dalam, dengan atau tanpa bilah tombol tetap di bawah. */
+export function SubPage({ children, withBar = false }) {
+  return <main className={`mx-auto max-w-md space-y-3 px-4 pt-2 ${withBar ? 'pb-40' : 'pb-12'}`}>{children}</main>;
+}
+
+/** Bilah tombol tetap di bawah, dipakai formulir. */
+export function BottomBar({ children }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-surface">
+      <div className="mx-auto max-w-md space-y-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{children}</div>
+    </div>
+  );
+}

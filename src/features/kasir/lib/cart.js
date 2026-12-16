@@ -1,5 +1,5 @@
 // Keranjang = array baris { productId, name, unit, isWeighed, unitPrice, qty }.
-export const roundQty = (q) => Math.round(q * 1000) / 1000;
+export const roundQty = (q) => Math.round(q * 100) / 100;
 export const subtotal = (line) => Math.round(line.unitPrice * line.qty);
 export const cartTotal = (lines) => lines.reduce((sum, l) => sum + subtotal(l), 0);
 export const stepFor = (item) => (item.isWeighed ? 0.5 : 1);

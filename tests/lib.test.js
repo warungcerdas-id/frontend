@@ -15,6 +15,7 @@ const all = [telur, kopi, mie, minyak, air];
 test('format rupiah dan jumlah', () => {
   assert.equal(rupiah(38500), 'Rp 38.500');
   assert.equal(qtyText(0.5, telur), '0,5 kg');
+  assert.equal(qtyText(0.25, telur), '0,25 kg');
   assert.equal(qtyText(2, kopi), '2');
 });
 
@@ -64,4 +65,10 @@ test('nama berangka tetap dianggap pencarian biasa', () => {
 
 test('barang yang datanya belum dimuat tidak dianggap stok 0', () => {
   assert.deepEqual(findShortages(addQty([], kopi, 2), []), []);
+});
+
+test('jumlah dibatasi 2 desimal seperti kolom database', () => {
+  assert.equal(addQty([], telur, 0.125)[0].qty, 0.13);
+  assert.equal(parseQuickInput('telur 125 gram', all)[0].problem, 'invalid');
+  assert.equal(parseQuickInput('telur 250 gram', all)[0].qty, 0.25);
 });

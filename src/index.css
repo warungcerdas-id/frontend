@@ -23,6 +23,8 @@
   --animate-sheet: sheet-up 280ms cubic-bezier(.2, .8, .2, 1);
   --animate-rise: rise 220ms cubic-bezier(.2, .8, .2, 1);
   --animate-shake: shake 240ms ease-in-out;
+  --animate-slide: slide 1.4s ease-in-out infinite;
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
   @keyframes sheet-up { from { transform: translateY(100%); } }
   @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
   @keyframes shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
