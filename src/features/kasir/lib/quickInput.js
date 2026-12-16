@@ -24,16 +24,25 @@ function convert(qty, unit, product) {
   return (u === 'l' ? 'liter' : u) === product.unit ? qty : null;
 }
 
+function build(raw, m, term, product) {
+  const qty = m ? convert(Number(m[2].replace(',', '.')), m[3], product) : 1;
+  const two = qty === null ? null : Math.round(qty * 100) / 100;
+  const ok = two !== null && two === qty && qty > 0 && (product.isWeighed || Number.isInteger(qty)); // maksimal 2 desimal
+  return ok ? { raw, term, product, qty } : { raw, term, problem: 'invalid' };
+}
+
+/** Pilihkan produk untuk baris yang tadinya ambigu. */
+export function resolveRow(row, product) {
+  return build(row.raw, row.raw.match(WITH_QTY), row.term, product);
+}
+
 export function parseQuickInput(text, products) {
   return segments(text).map((raw) => {
     const m = raw.match(WITH_QTY);
     const term = m ? m[1] : raw;
     const found = matches(term, products);
     if (found.length === 0) return { raw, term, problem: 'unknown' };
-    if (found.length > 1) return { raw, term, problem: 'ambiguous' };
-    const product = found[0];
-    const qty = m ? convert(Number(m[2].replace(',', '.')), m[3], product) : 1;
-    const ok = qty !== null && qty > 0 && (product.isWeighed || Number.isInteger(qty));
-    return ok ? { raw, term, product, qty: Math.round(qty * 1000) / 1000 } : { raw, term, problem: 'invalid' };
+    if (found.length > 1) return { raw, term, problem: 'ambiguous', candidates: found };
+    return build(raw, m, term, found[0]);
   });
 }

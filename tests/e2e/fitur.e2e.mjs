@@ -1,0 +1,109 @@
+// Uji alur semua layar di mode mock (data simulasi). Jalankan: BASE_URL=... node tests/e2e/fitur.e2e.mjs
+import { chromium } from 'playwright';
+const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
+const browser = await chromium.launch();
+const results = [], errors = [];
+async function check(no, name, fn, { hash = '/', query = '' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true });
+  const page = await ctx.newPage(); page.setDefaultTimeout(5000);
+  page.on('pageerror', (e) => errors.push(`${no}: ${e.message}`));
+  try { await page.goto(`${BASE}/${query}#${hash}`); await fn(page); results.push({ no, name, ok: true }); }
+  catch (e) { results.push({ no, name, ok: false, why: e.message.split('\n')[0] + ' || ' + (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160) }); }
+  await ctx.close();
+}
+const see = (p, t) => p.getByText(t).first().waitFor();
+const btn = (p, n) => p.getByRole('button', { name: n });
+const dlg = (p) => p.locator('dialog[open]');
+const settle = (p) => dlg(p).evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished)));
+
+await check('F01', 'Produk: cari dan filter kosong menampilkan pesan', async (p) => {
+  await see(p, 'Air mineral 600ml'); await p.getByLabel('Cari produk').fill('zzzz'); await see(p, /belum ada/);
+}, { hash: '/produk' });
+
+await check('F02', 'Produk baru: saran AI terisi, lalu simpan, kembali ke Produk dengan toast', async (p) => {
+  await p.getByLabel('Nama produk').fill('Beras ramos'); await p.getByLabel('Nama produk').blur();
+  await btn(p, 'Terapkan').click(); await see(p, /Dari saran AI/);
+  await p.getByLabel('Harga jual').fill('15000');
+  await btn(p, 'Simpan produk').click(); await see(p, /Beras ramos tersimpan/);
+}, { hash: '/produk/baru' });
+
+await check('F03', 'Produk baru: validasi nama/kategori/satuan/harga kosong', async (p) => {
+  await btn(p, 'Simpan produk').click(); await see(p, /wajib|Isi |Pilih /);
+}, { hash: '/produk/baru' });
+
+await check('F04', 'Produk baru: AI gagal, form tetap bisa diisi manual', async (p) => {
+  await p.getByLabel('Nama produk').fill('Beras ramos'); await p.getByLabel('Nama produk').blur();
+  await see(p, /Saran otomatis tidak bisa dimuat/);
+}, { hash: '/produk/baru', query: '?mock=aifail' });
+
+await check('F05', 'Stok: filter Stok menipis', async (p) => {
+  await see(p, 'Air mineral 600ml'); await btn(p, /^Stok menipis/).first().click(); await see(p, 'Terigu');
+  if (await p.getByText('Air mineral 600ml').count()) throw new Error('filter tidak menyaring');
+}, { hash: '/stok' });
+
+await check('F06', 'Stok detail: pisahkan batch kedaluwarsa dari rak', async (p) => {
+  await see(p, 'Mie instan'); await p.getByText('Mie instan').first().click(); await see(p, 'Stok tercatat');
+  await p.getByText(/17 Nov 2026/).first().click(); await settle(p); await btn(p, 'Pisahkan dari rak').click(); await settle(p); await btn(p, 'Ya, pisahkan').click(); await see(p, /dipisah/i);
+}, { hash: '/stok' });
+
+await check('F07', 'Stok masuk: simpan satu batch, layar selesai', async (p) => {
+  await p.getByText('Air mineral 600ml').first().click();
+  await p.getByLabel('Jumlah').first().fill('12'); await btn(p, 'Simpan stok masuk').click(); await see(p, /bertambah/);
+}, { hash: '/stok/masuk' });
+
+await check('F08', 'Cek stok fisik: selisih terdeteksi lalu penyesuaian tersimpan', async (p) => {
+  await p.locator('input').first().fill('20'); await btn(p, 'Bandingkan').click(); await btn(p, /^Sesuaikan/).click();
+  await btn(p, 'Simpan penyesuaian').click(); await see(p, /Stok sudah sesuai rak/);
+}, { hash: '/stok/cek' });
+
+await check('F09', 'Rekap: ganti periode ke Bulan ini', async (p) => {
+  await see(p, 'Penjualan'); await btn(p, 'Bulan ini').click(); await see(p, /Des 2026/);
+}, { hash: '/rekap' });
+
+await check('F10', 'Rekap: gagal muat menampilkan Coba lagi', async (p) => { await see(p, 'Muat ulang'); }, { hash: '/rekap', query: '?mock=loadfail' });
+
+await check('F11', 'Riwayat transaksi: buka detail', async (p) => {
+  await see(p, 'Riwayat transaksi'); await p.locator('main li button, main li a').first().click(); await see(p, /Stok yang berubah/);
+}, { hash: '/rekap/transaksi' });
+
+await check('F12', 'Pengaturan: nilai tidak valid ditolak, nilai valid tersimpan', async (p) => {
+  const f = p.locator('input').first(); await f.fill('0'); await btn(p, 'Simpan pengaturan').click(); await see(p, /minimal|Isi|antara|harus/);
+  await f.fill('45'); await btn(p, 'Simpan pengaturan').click(); await see(p, /tersimpan|Tersimpan/);
+}, { hash: '/pengaturan' });
+
+await check('F13', 'Asisten: Catat cepat membaca teks lalu memasukkan ke keranjang Kasir', async (p) => {
+  await p.getByLabel(/Ketik apa yang dibeli|Contoh/).first().fill('telur 2 kg, kopi 3').catch(async () => p.locator('textarea, input').first().fill('telur 2 kg, kopi 3'));
+  await btn(p, 'Baca teks').click(); await see(p, 'Telur'); await btn(p, 'Masukkan keranjang').click(); await see(p, /barang · lihat keranjang/);
+}, { hash: '/ai' });
+
+await check('F14', 'Asisten: Tanya stok menipis dijawab dari data', async (p) => {
+  await btn(p, 'Tanya').click(); await p.getByLabel('Pertanyaan').fill('stok apa yang menipis'); await btn(p, 'Kirim').click(); await see(p, 'Terigu');
+}, { hash: '/ai' });
+
+await check('F15', 'Dasbor: unggah CSV salah format ditolak dengan pesan', async (p) => {
+  await btn(p, 'Unggah data').first().click();
+  await p.setInputFiles('input[type=file]', { name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
+  await see(p, /kolom|format|tidak sesuai/i);
+}, { hash: '/dasbor' });
+
+await check('F16', 'Scan: foto gagal menampilkan jalur isi manual', async (p) => {
+  await btn(p, /Hitung dari foto/).first().click();
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await see(p, /Isi manual|Coba foto lagi/);
+}, { hash: '/stok/masuk', query: '?mock=scanfail' });
+
+await check('F17', 'Navigasi: tombol kembali browser mengikuti rute', async (p) => {
+  await p.evaluate(() => { location.hash = '#/stok'; }); await see(p, 'Stok masuk');
+  await p.evaluate(() => { location.hash = '#/rekap'; }); await see(p, 'Penjualan'); await p.goBack(); await see(p, 'Stok masuk');
+});
+
+await check('F18', 'Keluar: logout kembali ke Masuk', async (p) => {
+  await p.evaluate(() => { location.hash = '#/pengaturan'; }); await btn(p, 'Keluar').click(); await btn(p, 'Keluar').last().click().catch(() => {});
+  await see(p, /Masuk/);
+});
+
+for (const r of results) console.log(`${r.ok ? 'LULUS' : 'GAGAL'} ${r.no} ${r.name}${r.ok ? '' : '  -> ' + r.why}`);
+console.log(`pageerror: ${errors.length}`, errors.join('\n'));
+console.log(`${results.filter((r) => r.ok).length}/${results.length} lulus`);
+await browser.close();
+process.exit(results.every((r) => r.ok) && !errors.length ? 0 : 1);

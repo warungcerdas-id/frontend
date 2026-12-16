@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
-    "test:e2e": "node tests/e2e/kasir.e2e.mjs"
+    "test:e2e": "node tests/e2e/kasir.e2e.mjs && node tests/e2e/fitur.e2e.mjs"
   },
   "dependencies": {
     "axios": "^1.7.0",

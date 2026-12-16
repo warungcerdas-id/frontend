@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import { api } from '../../../services/index.js';
 import { findShortages, refreshPrices } from '../lib/cart.js';
 import { createCheckout } from '../lib/checkout.js';
-import { num, rupiah } from '../lib/format.js';
+import { rupiah } from '../lib/format.js';
 
 const messages = {
   NETWORK: 'Gagal menyimpan. Keranjang masih ada. Periksa sinyal, lalu coba lagi.',
-  TIMEOUT: 'Server belum menjawab. Keranjang masih ada. Periksa sinyal, lalu coba lagi.',
+  TIMEOUT: 'Server sedang dalam proses pemanasan (cold start) atau sementara sibuk. Keranjang masih ada. Tunggu sebentar, lalu coba lagi.',
+  NOT_FOUND: 'Ada barang di keranjang yang sudah tidak ada di katalog. Hapus barang itu, lalu simpan lagi.',
   SERVER: 'Gagal menyimpan. Keranjang masih ada. Coba lagi beberapa saat.',
   UNAUTHORIZED: 'Sesi masuk habis. Masuk lagi, keranjang tetap tersimpan.',
   VALIDATION: 'Ada barang yang tidak bisa disimpan. Periksa jumlahnya, lalu coba lagi.',
@@ -39,10 +40,9 @@ export function useCheckout({ cart, products, reload }) {
       if (!tx) return;
       cart.clear();
       setSheet(null);
-      const corrected = tx.corrections?.map((c) => `${num(c.qty)} ${c.unit}`).join(', ');
       setSuccess({
         title: `Tersimpan, ${rupiah(tx.total)}`,
-        text: corrected ? `Selisih ${corrected} dicatat sebagai koreksi.` : `${tx.items.length} barang. Stok sudah diperbarui.`,
+        text: tx.hasCorrection ? 'Selisih stok dicatat sebagai koreksi.' : `${tx.items.length} barang. Stok sudah diperbarui.`,
       });
       reload();
     } catch (e) {
@@ -55,6 +55,7 @@ export function useCheckout({ cart, products, reload }) {
         }
         return;
       }
+      if (e.code === 'NOT_FOUND') reload();
       if (e.code === 'PRICE_CHANGED') {
         const fresh = await reload();
         cart.lock(false);

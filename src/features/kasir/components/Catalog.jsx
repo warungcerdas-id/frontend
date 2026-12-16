@@ -29,7 +29,7 @@ export function CategoryChips({ chips, active, onSelect }) {
 function Status({ product }) {
   const tag = 'self-start rounded px-1.5 py-0.5 text-xs font-medium';
   const stock = `${num(product.stock)} ${product.unit}`;
-  if (product.expiredQty > 0) return <span className={`${tag} bg-danger-bg text-danger`}>{num(product.expiredQty)} kedaluwarsa</span>;
+  if (product.isExpired) return <span className={`${tag} bg-danger-bg text-danger`}>Kedaluwarsa</span>;
   if (product.nearExpiry) return <span className={`${tag} bg-warn-bg text-warn`}>Hampir kedaluwarsa</span>;
   if (product.stock <= product.lowStockThreshold) return <span className={`${tag} bg-warn-bg text-warn`}>Sisa {stock} · menipis</span>;
   return <span className="text-xs text-ink-3">{stock}{product.isWeighed && ' · timbang'}</span>;

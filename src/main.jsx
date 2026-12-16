@@ -1,10 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import KasirPage from './features/kasir/KasirPage.jsx';
+import App from './app/App.jsx';
 import './index.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <KasirPage />
+    <App />
   </StrictMode>,
 );

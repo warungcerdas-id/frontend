@@ -19,7 +19,8 @@ export function useProducts() {
     return list.status === 'fulfilled' ? list.value : null;
   }, []);
 
-  useEffect(() => { reload(); }, [reload]);
+  // Bangunkan server (cold start, batas 30 detik) sebelum memuat katalog.
+  useEffect(() => { Promise.resolve(api.auth?.wake?.()).catch(() => {}).then(reload); }, [reload]);
 
   return { ...state, reload };
 }

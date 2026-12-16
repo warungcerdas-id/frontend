@@ -40,7 +40,7 @@ export default function QuickInputPreview({ text, products, onAdd, onUnknown }) 
           <p className="flex gap-2 rounded-xl bg-warn-bg p-3 text-[13px] text-warn">
             <AlertIcon className="size-5 shrink-0" />{warnings[r.problem](r.term)}
           </p>
-          {r.problem === 'unknown' && <Button variant="outline" onClick={onUnknown}>Tambah “{r.term}” ke katalog</Button>}
+          {r.problem === 'unknown' && <Button variant="outline" onClick={() => onUnknown(r.term)}>Tambah “{r.term}” ke katalog</Button>}
         </div>
       ))}
       <div className="flex items-baseline justify-between">

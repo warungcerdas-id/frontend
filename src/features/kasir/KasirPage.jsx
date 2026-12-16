@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import BottomNav from '../../app/BottomNav.jsx';
+import { takeFlash } from '../../app/flash.js';
+import { navigate } from '../../app/router.jsx';
 import { AlertIcon, CheckIcon, OfflineIcon } from '../../components/ui/icons.jsx';
 import Toast from '../../components/ui/Toast.jsx';
 import { CartBar, CartSheet, EmptyCartSheet, StockWarningSheet } from './components/Cart.jsx';
@@ -12,8 +14,6 @@ import { useCheckout } from './hooks/useCheckout.js';
 import { useProducts } from './hooks/useProducts.js';
 import { addQty, findShortages, setQty } from './lib/cart.js';
 import { isQuickInput } from './lib/quickInput.js';
-
-const CATEGORY_ORDER = ['Sembako', 'Minuman', 'Makanan instan', 'Bumbu & dapur', 'Lainnya'];
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -38,7 +38,7 @@ export default function KasirPage() {
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState(null);
   const [weighing, setWeighing] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const [notice, setNotice] = useState(() => takeFlash()); // mis. dari Asisten: "3 barang masuk keranjang"
 
   useEffect(() => {
     if (!success && !notice) return undefined;
@@ -47,8 +47,7 @@ export default function KasirPage() {
   }, [success, notice, setSuccess]);
 
   const favorites = products.filter((p) => p.isFavorite);
-  const rank = (c) => (CATEGORY_ORDER.indexOf(c) + 1) || CATEGORY_ORDER.length + 1;
-  const categories = [...new Set(products.map((p) => p.category))].sort((a, b) => rank(a) - rank(b));
+  const categories = [...new Set(products.map((p) => p.category))];
   const activeChip = chip ?? (favorites.length ? 'favorit' : 'semua');
   const chips = [
     { id: 'favorit', label: 'Favorit', count: favorites.length },
@@ -62,7 +61,7 @@ export default function KasirPage() {
     ? products.filter((p) => p.name.toLowerCase().includes(term.toLowerCase()))
     : products.filter((p) => activeChip === 'semua' || (activeChip === 'favorit' ? p.isFavorite : `cat:${p.category}` === activeChip));
 
-  const unavailable = (name) => setNotice(`Halaman ${name} belum tersambung.`);
+  const addProduct = (name) => navigate(name ? `/produk/baru?nama=${encodeURIComponent(name)}` : '/produk/baru');
 
   const changeCart = (change) => {
     setError(null);
@@ -81,10 +80,10 @@ export default function KasirPage() {
   else if (status === 'error') {
     content = <CatalogMessage title="Barang belum bisa dimuat" text="Periksa sinyal, lalu muat ulang. Keranjang terakhir tetap aman." actionLabel="Muat ulang" onAction={reload} />;
   } else if (!products.length) {
-    content = <CatalogMessage title="Belum ada barang" text="Tambah 5 sampai 10 barang yang paling sering dibeli dulu. Sisanya bisa menyusul." actionLabel="Tambah barang pertama" onAction={() => unavailable('Produk')} />;
+    content = <CatalogMessage title="Belum ada barang" text="Tambah 5 sampai 10 barang yang paling sering dibeli dulu. Sisanya bisa menyusul." actionLabel="Tambah barang pertama" onAction={() => addProduct()} />;
   } else if (quick) {
     content = (
-      <QuickInputPreview key={term} text={term} products={products} onUnknown={() => unavailable('Produk')}
+      <QuickInputPreview key={term} text={term} products={products} onUnknown={addProduct}
         onAdd={(draft) => {
           if (saving) return; // keranjang terkunci; jangan buang teks yang diketik
           changeCart((lines) => draft.reduce((next, d) => addQty(next, products.find((p) => p.id === d.productId), d.qty), lines));
@@ -92,7 +91,7 @@ export default function KasirPage() {
         }} />
     );
   } else if (term && !visible.length) {
-    content = <CatalogMessage title={`“${term}” tidak ketemu`} text="Periksa ejaannya, atau tambahkan sebagai barang baru." actionLabel={`Tambah “${term}”`} onAction={() => unavailable('Produk')} secondLabel="Hapus pencarian" onSecond={() => setQuery('')} />;
+    content = <CatalogMessage title={`“${term}” tidak ketemu`} text="Periksa ejaannya, atau tambahkan sebagai barang baru." actionLabel={`Tambah “${term}”`} onAction={() => addProduct(term)} secondLabel="Hapus pencarian" onSecond={() => setQuery('')} />;
   } else {
     content = (
       <>
@@ -118,12 +117,12 @@ export default function KasirPage() {
         <div className="space-y-2 px-3">
           {(!online || stale) && <Toast icon={OfflineIcon} title="Koneksi terputus" text="Keranjang tidak hilang." actionLabel="Muat ulang" onAction={reload} />}
           {success && <Toast icon={CheckIcon} {...success} />}
-          {notice && <Toast icon={AlertIcon} title="Belum tersedia" text={notice} />}
+          {notice && <Toast icon={CheckIcon} title={notice.title} text={notice.text} />}
           {cart.lines.length > 0 && !quick && (
             <CartBar lines={cart.lines} saving={saving} onOpen={() => setSheet('cart')} onSave={() => save()} />
           )}
         </div>
-        <BottomNav onUnavailable={unavailable} />
+        <BottomNav />
       </div>
 
       {weighing && (

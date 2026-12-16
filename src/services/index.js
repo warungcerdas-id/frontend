@@ -1,7 +1,11 @@
 import { API_BASE_URL, USE_MOCK } from './config.js';
+import { createApiAuthService } from './authService.js';
+import { createApiBatchService, createApiStockService } from './batchService.js';
 import { createHttp } from './http.js';
 import { createMockApi } from './mock/mockApi.js';
 import { createApiProductService } from './productService.js';
+import { createApiRecapService } from './recapService.js';
+import { createApiScanService } from './scanService.js';
 import { createApiTransactionService } from './transactionService.js';
 
 function createApi() {
@@ -10,7 +14,15 @@ function createApi() {
     return createMockApi({ scenario });
   }
   const http = createHttp(API_BASE_URL);
-  return { products: createApiProductService(http), transactions: createApiTransactionService(http) };
+  return {
+    auth: createApiAuthService(http),
+    products: createApiProductService(http),
+    batches: createApiBatchService(http),
+    stock: createApiStockService(),
+    transactions: createApiTransactionService(http),
+    recap: createApiRecapService(http),
+    scan: createApiScanService(),
+  };
 }
 
 export const api = createApi();
