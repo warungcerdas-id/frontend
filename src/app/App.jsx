@@ -10,48 +10,31 @@ import NavRail from './NavRail.jsx';
 import { navigate, useLocation } from './router.jsx';
 import { routes } from './routes.jsx';
 import { matchRoute } from './routing.js';
-import Splash from './Splash.jsx';
 
 export default function App() {
   return <ToastProvider><Root /></ToastProvider>;
 }
 
 function Root() {
-  const [phase, setPhase] = useState('splash'); // splash | login | app
-  const [next, setNext] = useState(null); // where the splash goes once the session is known
-  const [introDone, setIntroDone] = useState(false);
-  const [fading, setFading] = useState(false); // splash fading out over the next screen
-  const [slow, setSlow] = useState(false);
+  // No splash screen: a POS has to open at once. No saved session = Login first, mock mode too,
+  // so the shop's data never shows before signing in.
+  const [phase, setPhase] = useState(() => (getToken() ? 'app' : 'login')); // login | app
   const [expired, setExpired] = useState(false);
 
   useEffect(() => onUnauthorized(() => { setExpired(true); setPhase('login'); }), []);
 
-  // Splash: wake the server (cold start up to 30 s), then check the session. No valid session = login first,
-  // in mock mode too, so the shop's data never opens without signing in.
+  // Wake the Render server in the background (cold start ~38 s); API requests wait for it, so their
+  // 15 s timeout starts once it is up. A saved session is checked once: a rejected token returns to Login.
   useEffect(() => {
-    let live = true;
-    const slowTimer = setTimeout(() => live && setSlow(true), 4000);
-    (async () => {
-      let target = 'login';
-      await api.auth.wake().catch(() => {});
-      if (getToken()) {
-        try { await api.auth.me(); target = 'app'; } catch (err) {
-          if (err.code === 'UNAUTHORIZED') clearToken(); else target = 'app'; // offline: each page shows its own message
-        }
-      }
-      if (live) setNext(target);
-    })();
-    return () => { live = false; clearTimeout(slowTimer); };
+    api.auth.wake().catch(() => {});
+    if (!getToken()) return;
+    api.auth.me().catch((err) => {
+      if (err.code !== 'UNAUTHORIZED') return; // offline: each page shows its own message
+      clearToken();
+      setPhase('login');
+    });
   }, []);
 
-  useEffect(() => {
-    if (phase !== 'splash' || !next || !introDone) return;
-    setPhase(next);
-    setFading(true);
-  }, [phase, next, introDone]);
-
-  const endIntro = useCallback(() => setIntroDone(true), []);
-  const endFade = useCallback(() => setFading(false), []);
   const logout = useCallback(() => {
     clearToken();
     setExpired(false);
@@ -59,15 +42,8 @@ function Root() {
     setPhase('login');
   }, []);
 
-  return (
-    <>
-      {phase === 'login' && <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />}
-      {phase === 'app' && <Outlet onLogout={logout} />}
-      {(phase === 'splash' || fading) && (
-        <Splash waiting={introDone && !next} slow={slow} leaving={phase !== 'splash'} onIntroEnd={endIntro} onLeft={endFade} />
-      )}
-    </>
-  );
+  if (phase === 'login') return <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />;
+  return <Outlet onLogout={logout} />;
 }
 
 function Outlet({ onLogout }) {

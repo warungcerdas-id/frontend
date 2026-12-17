@@ -33,35 +33,6 @@
   @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
   @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
   @keyframes shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
-
-  /* Splash intro, Figma "Splash v4": Muncul -> Atap -> Terpal -> Renceng turun -> Angin 1 -> Angin 2 -> Siap. */
-  --animate-roof: roof-in 350ms cubic-bezier(0, 0, .2, 1) 100ms both;
-  --animate-terpal: terpal-in 500ms cubic-bezier(.34, 1.56, .64, 1) 470ms both;
-  --animate-renceng: renceng-in 550ms cubic-bezier(0, 0, .2, 1) 990ms both;
-  --animate-brand-text: brand-text-in 550ms cubic-bezier(0, 0, .2, 1) 990ms both;
-  --animate-sway: sway 2170ms 1590ms both;
-  --animate-progress: progress 3760ms linear both;
-  --animate-dissolve: dissolve 350ms cubic-bezier(0, 0, .2, 1) forwards;
-  @keyframes roof-in { from { transform: scaleX(.02); opacity: 0; } }
-  @keyframes terpal-in { from { transform: translateY(-26px); opacity: 0; } }
-  @keyframes renceng-in { from { clip-path: inset(0 0 calc(100% - 1px) 0); opacity: 0; } to { clip-path: inset(0); } }
-  @keyframes brand-text-in { from { transform: translateY(12px); opacity: 0; } }
-  @keyframes sway {
-    0% { rotate: 0deg; animation-timing-function: ease-in-out; }
-    35% { rotate: var(--a1); animation-timing-function: ease-in-out; }
-    72% { rotate: var(--a2); animation-timing-function: ease-in-out; }
-    100% { rotate: var(--a3); }
-  }
-  @keyframes progress {
-    0%, 2.7% { transform: scaleX(.008); }
-    12% { transform: scaleX(.1); }
-    25.8% { transform: scaleX(.217); }
-    41% { transform: scaleX(.367); }
-    62.2% { transform: scaleX(.55); }
-    83.8% { transform: scaleX(.75); }
-    100% { transform: scaleX(1); }
-  }
-  @keyframes dissolve { to { opacity: 0; } }
 }
 
 body {

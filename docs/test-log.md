@@ -74,7 +74,7 @@ Semua diuji di mode data simulasi, Chromium, lebar 390 px. Belum ada yang diuji 
 | F16 | Scan foto gagal | Jalur isi manual tersedia | Lulus (AI tiruan) |
 | F17 | Tombol kembali browser | Mengikuti rute | Lulus |
 | F18 | Keluar | Kembali ke Masuk | Lulus |
-| F19 | Tanpa sesi: splash lalu Login | Kasir tidak terbuka sebelum login; sandi salah ditolak, sandi benar masuk | Lulus (tiruan) |
+| F19 | Tanpa sesi: langsung Login | Kasir tidak terbuka sebelum login; sandi salah ditolak, sandi benar masuk | Lulus (tiruan) |
 | F20 | AI: hasil foto ke keranjang Kasir | Barang yang terhubung masuk keranjang, Kasir menampilkan pemberitahuan | Lulus (AI tiruan) |
 
 Jalankan: `npm run test:e2e` (butuh `BASE_URL`). Unit test: 36 lulus.
