@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/* Token dari Design System v3 */
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #F2F3F1;
+  --color-surface: #FFFFFF;
+  --color-sunken: #E8EBE7;
+  --color-ink: #111513;
+  --color-ink-2: #47504B;
+  --color-ink-3: #677069;
+  --color-hairline: #DFE3DE;
+  --color-line: #BFC6C0;
+  --color-daun: #0F7A4A;
+  --color-daun-tint: #E3F3EA;
+  --color-kunyit: #FFC21A;
+  --color-kunyit-press: #EEB210;
+  --color-warn-bg: #FFEFD2;
+  --color-warn: #8F4300;
+  --color-danger-bg: #FDE8E6;
+  --color-danger: #B42318;
+  --color-danger-line: #D92D20;
+  --shadow-float: 0 6px 20px rgb(17 21 19 / 0.18);
+  --animate-sheet: sheet-up 280ms cubic-bezier(.2, .8, .2, 1);
+  --animate-rise: rise 220ms cubic-bezier(.2, .8, .2, 1);
+  --animate-shake: shake 240ms ease-in-out;
+  --animate-slide: slide 1.4s ease-in-out infinite;
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  --animate-pop: pop 200ms cubic-bezier(.2, .8, .2, 1);
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } }
+  --animate-panel: panel-in 220ms cubic-bezier(.2, .8, .2, 1);
+  @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
+  @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+  @keyframes shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+  /* AI foto: a scan line sweeping the viewfinder while a photo is read. */
+  --animate-scan: scan 1.8s cubic-bezier(.4, 0, .6, 1) infinite alternate;
+  @keyframes scan { from { top: 6%; } to { top: 94%; } }
+
+  /* Splash intro, Figma "Splash v4": Muncul -> Atap -> Terpal -> Renceng turun -> Angin 1 -> Angin 2 -> Siap. */
+  --animate-roof: roof-in 350ms cubic-bezier(0, 0, .2, 1) 100ms both;
+  --animate-terpal: terpal-in 500ms cubic-bezier(.34, 1.56, .64, 1) 470ms both;
+  --animate-renceng: renceng-in 550ms cubic-bezier(0, 0, .2, 1) 990ms both;
+  --animate-brand-text: brand-text-in 550ms cubic-bezier(0, 0, .2, 1) 990ms both;
+  --animate-sway: sway 2170ms 1590ms both;
+  --animate-progress: progress 3760ms linear both;
+  --animate-dissolve: dissolve 350ms cubic-bezier(0, 0, .2, 1) forwards;
+  /* Login brand panel: the renceng catch one gust of wind, and the text rises in one item at a time. */
+  --animate-breeze: sway 2170ms 300ms both;
+  --animate-enter: enter 600ms cubic-bezier(.2, .8, .2, 1) both;
+  @keyframes enter { from { transform: translateY(14px); opacity: 0; } }
+  @keyframes roof-in { from { transform: scaleX(.02); opacity: 0; } }
+  @keyframes terpal-in { from { transform: translateY(-26px); opacity: 0; } }
+  @keyframes renceng-in { from { clip-path: inset(0 0 calc(100% - 1px) 0); opacity: 0; } to { clip-path: inset(0); } }
+  @keyframes brand-text-in { from { transform: translateY(12px); opacity: 0; } }
+  @keyframes sway {
+    0% { rotate: 0deg; animation-timing-function: ease-in-out; }
+    35% { rotate: var(--a1); animation-timing-function: ease-in-out; }
+    72% { rotate: var(--a2); animation-timing-function: ease-in-out; }
+    100% { rotate: var(--a3); }
+  }
+  @keyframes progress {
+    0%, 2.7% { transform: scaleX(.008); }
+    12% { transform: scaleX(.1); }
+    25.8% { transform: scaleX(.217); }
+    41% { transform: scaleX(.367); }
+    62.2% { transform: scaleX(.55); }
+    83.8% { transform: scaleX(.75); }
+    100% { transform: scaleX(1); }
+  }
+  @keyframes dissolve { to { opacity: 0; } }
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-daun); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+/* Pengaturan > Tampilan: the same calm motion on request, and a text size that scales every px-based class. */
+html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-motion='reduce'] *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+html { zoom: var(--text-zoom, 1); }
