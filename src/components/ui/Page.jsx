@@ -40,9 +40,9 @@ export function TabPage({ children, narrow = false }) {
 }
 
 /** Halaman dalam, dengan atau tanpa bilah tombol tetap di bawah. */
-export function SubPage({ children, withBar = false }) {
-  // Forms and details: max 640 px from tablet up (Figma D7).
-  return <main className={`mx-auto max-w-md space-y-3 px-4 pt-2 md:max-w-[640px] lg:pt-6 ${withBar ? 'pb-40' : 'pb-12'}`}>{children}</main>;
+export function SubPage({ children, withBar = false, wide = false }) {
+  // Forms and details: max 640 px from tablet up (Figma D7). wide = card grids (Panduan, Pengaturan, Dasbor) use the laptop width.
+  return <main className={`mx-auto max-w-md space-y-3 px-4 pt-2 md:max-w-[640px] lg:pt-6 ${wide ? 'lg:max-w-[1120px] lg:px-8' : ''} ${withBar ? 'pb-40' : 'pb-12'}`}>{children}</main>;
 }
 
 /** Bilah tombol tetap di bawah, dipakai formulir. */

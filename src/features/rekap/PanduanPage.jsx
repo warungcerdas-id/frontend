@@ -75,7 +75,7 @@ const SECTIONS = [
 
 export default function PanduanPage() {
   return (
-    <SubPage>
+    <SubPage wide>
       <SubHeader title="Panduan penggunaan" back="/pengaturan" />
 
       <section aria-labelledby="mulai" className="rounded-[20px] border border-hairline bg-surface p-4 lg:p-5">
@@ -93,8 +93,10 @@ export default function PanduanPage() {
         </ol>
       </section>
 
+      {/* Desktop: two columns of topic cards, so the guide reads as a page instead of one long list. */}
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4 lg:space-y-0">
       {SECTIONS.map(({ title, topics }) => (
-        <section key={title} aria-label={title} className="pt-2">
+        <section key={title} aria-label={title} className="pt-2 lg:pt-0">
           <h2 className="mb-2 text-[17px] font-semibold">{title}</h2>
           <div className="divide-y divide-hairline overflow-hidden rounded-[14px] border border-hairline bg-surface">
             {topics.map(([topic, text]) => (
@@ -109,6 +111,7 @@ export default function PanduanPage() {
           </div>
         </section>
       ))}
+      </div>
     </SubPage>
   );
 }
