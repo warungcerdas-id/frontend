@@ -15,7 +15,7 @@ import { api } from '../../services/index.js';
 import { getLastCheck, getSettings } from '../../services/settings.js';
 import { STATUS_LABEL, STATUS_TONE } from '../stok/lib/status.js';
 import { readSalesCsv } from './lib/csv.js';
-import { byCategory, filterSales, PERIODS, periodRange, totalOf } from './lib/insight.js';
+import { byCategory, filterSales, FORECAST_DAYS, PERIODS, periodRange, stockoutForecast, totalOf } from './lib/insight.js';
 
 const MAX_FILE = 5 * 1024 * 1024;
 const UPLOAD_KEY = 'wc_dasbor_upload';
@@ -32,7 +32,7 @@ async function loadDasbor() {
   const { expDays } = getSettings();
   const [lines, products, batches] = await Promise.all([api.recap.exportData('transactions'), api.products.list(), api.batches.list({ expDays })]);
   const category = new Map(products.map((p) => [String(p.id), p.category]));
-  const rows = lines.map((l) => ({ date: dayOf(l.createdAt), product: l.productName, qty: l.qty, total: l.subtotal, category: category.get(String(l.productId)) ?? '', invoice: l.invoice }));
+  const rows = lines.map((l) => ({ date: dayOf(l.createdAt), product: l.productName, productId: l.productId, qty: l.qty, total: l.subtotal, category: category.get(String(l.productId)) ?? '', invoice: l.invoice }));
   return { rows, products, batches, at: new Date().toISOString() };
 }
 
@@ -54,10 +54,10 @@ export default function DasborPage() {
     } />
   );
 
-  if (status === 'loading') return <SubPage>{header}<ListSkeleton rows={5} label="Memuat dasbor" /></SubPage>;
+  if (status === 'loading') return <SubPage wide>{header}<ListSkeleton rows={5} label="Memuat dasbor" /></SubPage>;
   if (!data) {
     return (
-      <SubPage>
+      <SubPage wide>
         <SubHeader title="Dasbor insight" back="/rekap" />
         <Message title="Dasbor belum bisa dimuat" text="Pencatatan di Kasir tetap bisa dipakai." actionLabel="Kembali ke Kasir" onAction={() => navigate('/')} secondLabel="Muat ulang" onSecond={reload} />
       </SubPage>
@@ -78,9 +78,15 @@ export default function DasborPage() {
   const source = upload ? `Dari file ${upload.name}, diunggah ${dayMonth(dayOf(upload.at))} ${timeText(upload.at)}`
     : `${USE_MOCK ? 'Data simulasi' : 'Dari catatan toko'}, diperbarui ${dateShort(dayOf(data.at))}, ${timeText(data.at)}`;
   const periodLabel = PERIODS.find((p) => p.id === filter.period).label;
+  const periodTotal = totalOf(inPeriod) || 1;
+  const share = (value) => { const pct = Math.round((value / periodTotal) * 100); return pct < 1 ? 'Kurang dari 1%' : `${pct}%`; };
+  // Forecast always uses the shop's own records: an uploaded file has no stock to compare with.
+  const forecast = stockoutForecast(data.rows, data.products, today);
+  const daysText = (d) => (d < 1 ? 'Hari ini' : `±${Math.round(d)} hari`);
+  const perDayText = (n) => num(Math.round(n * 10) / 10);
 
   return (
-    <SubPage>
+    <SubPage wide>
       {header}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {[periodLabel, rangeText(from, to), filter.category ?? 'Semua kategori'].map((text, i) => (
@@ -90,46 +96,66 @@ export default function DasborPage() {
       </div>
       <p className="rounded-xl bg-sunken px-3 py-2 text-xs text-ink-2">{source}</p>
 
-      {!inPeriod.length ? (
-        <Message title="Belum ada data di periode ini" text="Pilih periode lain atau unggah data." actionLabel="Ubah filter" onAction={() => setSheet('filter')} />
-      ) : (
-        <>
-          <section>
-            <p className="text-xs font-medium text-ink-3">Penjualan{filter.category ? ` ${filter.category}` : ''}</p>
-            <p className="text-[34px]/[40px] font-semibold tracking-[-0.03em]">{rupiah(total)}</p>
+      {/* Desktop: sales on the left, the three stock questions on the right. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <section aria-label="Penjualan" className="rounded-[20px] border border-hairline bg-surface p-4 lg:p-5">
+          {!inPeriod.length ? (
+            <Message title="Belum ada data di periode ini" text="Pilih periode lain atau unggah data." actionLabel="Ubah filter" onAction={() => setSheet('filter')} />
+          ) : (
+            <>
+              <p className="text-xs font-medium text-ink-3">Penjualan{filter.category ? ` ${filter.category}` : ''}</p>
+              <p className="text-[34px]/[40px] font-semibold tracking-[-0.03em]">{rupiah(total)}</p>
+              <ul aria-label="Penjualan per kategori" className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                {selected.map((c) => (
+                  <li key={c.category}>
+                    <div className="flex justify-between gap-2 text-[13px]"><span title={c.category} className="min-w-0 truncate font-semibold">{c.category}</span><span className="shrink-0 font-semibold">{rupiah(c.total)}</span></div>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-daun" style={{ width: `${Math.max((c.total / biggest) * 100, 2)}%` }} /></div>
+                    <p className="mt-0.5 text-xs text-ink-3">{share(c.total)} dari seluruh penjualan</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <div className="space-y-4">
+          <section className="space-y-2">
+            <h2 className="text-[15px] font-semibold">Apakah stok sesuai rak?</h2>
+            <ListGroup label="Cek stok fisik terakhir">
+              {check
+                ? <Row title={`${check.matched} dari ${check.total} sampel cocok`} sub={check.diffs.length ? check.diffs.map((d) => `${d.name} ${d.diff < 0 ? 'kurang' : 'lebih'} ${num(Math.abs(d.diff))} ${d.unit}`).join(', ') : `Dicek ${dayMonth(dayOf(check.at))}`} onClick={() => navigate('/stok/cek')} />
+                : <Row title="Belum pernah cek stok fisik" sub="Mulai dari 3 sampai 5 barang di rak." onClick={() => navigate('/stok/cek')} />}
+            </ListGroup>
           </section>
-          <ul aria-label="Penjualan per kategori" className="space-y-3">
-            {selected.map((c) => (
-              <li key={c.category}>
-                <div className="flex justify-between text-[13px]"><span>{c.category}</span><span className="font-semibold">{rupiah(c.total)}</span></div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-daun" style={{ width: `${Math.max((c.total / biggest) * 100, 2)}%` }} /></div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
 
-      <section className="space-y-2">
-        <h2 className="text-[15px] font-semibold">Apakah stok sesuai rak?</h2>
-        <ListGroup label="Cek stok fisik terakhir">
-          {check
-            ? <Row title={`${check.matched} dari ${check.total} sampel cocok`} sub={check.diffs.length ? check.diffs.map((d) => `${d.name} ${d.diff < 0 ? 'kurang' : 'lebih'} ${num(Math.abs(d.diff))} ${d.unit}`).join(', ') : `Dicek ${dayMonth(dayOf(check.at))}`} onClick={() => navigate('/stok/cek')} />
-            : <Row title="Belum pernah cek stok fisik" sub="Mulai dari 3 sampai 5 barang di rak." onClick={() => navigate('/stok/cek')} />}
-        </ListGroup>
-      </section>
+          <section className="space-y-2">
+            <h2 className="text-[15px] font-semibold">Perkiraan stok habis</h2>
+            {forecast.length ? (
+              <>
+                <ListGroup label="Perkiraan stok habis">
+                  {forecast.map((f) => (
+                    <Row key={f.id} title={f.name} sub={`Stok ${num(f.stock)} ${f.unit}, terjual ±${perDayText(f.perDay)} ${f.unit}/hari`} right={daysText(f.daysLeft)} onClick={() => navigate(`/stok/${f.id}`)} />
+                  ))}
+                </ListGroup>
+                <p className="text-xs text-ink-3">Hitungan dari rata-rata penjualan {FORECAST_DAYS} hari terakhir, bukan AI. Hanya perkiraan kasar.</p>
+              </>
+            ) : <p className="text-[13px] text-ink-3">Belum ada penjualan {FORECAST_DAYS} hari terakhir untuk diperkirakan.</p>}
+          </section>
 
-      <section className="space-y-2">
-        <h2 className="text-[15px] font-semibold">Barang mana yang berisiko?</h2>
-        {risky.length ? (
-          <ListGroup label="Barang berisiko">
-            {risky.slice(0, 3).map((b) => {
-              const s = b.expStatus === 'expired' ? 'expired' : 'near';
-              return <Row key={b.id} title={b.productName} sub={`${num(b.remaining)} ${b.unit} EXP ${dateShort(b.expiredDate)}`} chip={<StatusChip tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</StatusChip>} onClick={() => navigate(`/stok/${b.productId}`)} />;
-            })}
-            {risky.length > 3 && <Row title={`Lihat ${risky.length - 3} lainnya`} onClick={() => navigate('/stok?filter=kedaluwarsa')} />}
-          </ListGroup>
-        ) : <p className="text-[13px] text-ink-3">Tidak ada barang kedaluwarsa atau hampir kedaluwarsa.</p>}
-      </section>
+          <section className="space-y-2">
+            <h2 className="text-[15px] font-semibold">Barang mana yang berisiko?</h2>
+            {risky.length ? (
+              <ListGroup label="Barang berisiko">
+                {risky.slice(0, 5).map((b) => {
+                  const s = b.expStatus === 'expired' ? 'expired' : 'near';
+                  return <Row key={b.id} title={b.productName} sub={`${num(b.remaining)} ${b.unit} EXP ${dateShort(b.expiredDate)}`} chip={<StatusChip tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</StatusChip>} onClick={() => navigate(`/stok/${b.productId}`)} />;
+                })}
+                {risky.length > 5 && <Row title={`Lihat ${risky.length - 5} lainnya`} onClick={() => navigate('/stok?filter=kedaluwarsa')} />}
+              </ListGroup>
+            ) : <p className="text-[13px] text-ink-3">Tidak ada barang kedaluwarsa atau hampir kedaluwarsa.</p>}
+          </section>
+        </div>
+      </div>
 
       {sheet === 'filter' && <FilterSheet filter={filter} categories={allCategories} onClose={() => setSheet(null)} onApply={(f) => { setFilter(f); setSheet(null); }} />}
       {sheet === 'upload' && (

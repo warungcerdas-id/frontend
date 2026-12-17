@@ -23,7 +23,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={value}>
       {children}
       {toast && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 mx-auto max-w-md px-3">
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 mx-auto max-w-md px-3 lg:bottom-6 lg:left-24 xl:left-60">
           <div className="pointer-events-auto"><Toast {...toast} /></div>
         </div>
       )}

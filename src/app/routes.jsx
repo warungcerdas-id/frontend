@@ -1,4 +1,3 @@
-import AsistenPage from '../features/asisten/AsistenPage.jsx';
 import DasborPage from '../features/dasbor/DasborPage.jsx';
 import KasirPage from '../features/kasir/KasirPage.jsx';
 import ProdukFormPage from '../features/produk/ProdukFormPage.jsx';
@@ -7,6 +6,7 @@ import PanduanPage from '../features/rekap/PanduanPage.jsx';
 import PengaturanPage from '../features/rekap/PengaturanPage.jsx';
 import RekapPage from '../features/rekap/RekapPage.jsx';
 import { MasukDetailPage, MutasiPage, RiwayatMasukPage, RiwayatTransaksiPage, TransaksiDetailPage } from '../features/rekap/Riwayat.jsx';
+import ScanPage from '../features/scan/ScanPage.jsx';
 import CekStokPage from '../features/stok/CekStokPage.jsx';
 import StokDetailPage from '../features/stok/StokDetailPage.jsx';
 import StokMasukPage from '../features/stok/StokMasukPage.jsx';
@@ -18,7 +18,7 @@ export const routes = [
   { path: '/produk', component: ProdukPage, tab: true },
   { path: '/produk/baru', component: ProdukFormPage },
   { path: '/produk/:id', component: ProdukFormPage },
-  { path: '/ai', component: AsistenPage, tab: true },
+  { path: '/ai', component: ScanPage, tab: true },
   { path: '/stok', component: StokPage, tab: true },
   { path: '/stok/masuk', component: StokMasukPage },
   { path: '/stok/cek', component: CekStokPage },

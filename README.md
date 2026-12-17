@@ -12,9 +12,10 @@ Capstone project, Asah 2026, team A26-CS184.
 |---|---|
 | Cashier (Kasir) | Product search, quick entry (`telur 2 kg, kopi 3`), weighed goods, saving transactions |
 | Products (Produk) | List, create, edit, and delete products |
-| Stock (Stok) | Stock list, batches and expiry dates, stock-in, physical stock check, photo scan (beta) |
+| Stock (Stok) | Stock list, batches and expiry dates, stock-in, physical stock check |
+| AI (center tab) | Count 8 packaged products from one photo (beta), link each detected SKU to a catalog product, open Stok masuk with the amount filled in |
 | Recap (Rekap) | Daily summary, transaction history, stock-in history, stock mutations, export |
-| Other | Dashboard, rule-based assistant (not AI), settings, user guide |
+| Other | Dashboard, settings, user guide |
 
 ## Stack
 
@@ -39,7 +40,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:5173. With `VITE_USE_MOCK=true` the app runs on simulated data, with no backend and no login.
+Open http://localhost:5173. With `VITE_USE_MOCK=true` the app runs on simulated data with no backend. Login is still required, as in the real app: any username with password `password123`.
 
 ## Environment variables
 
@@ -47,9 +48,9 @@ Open http://localhost:5173. With `VITE_USE_MOCK=true` the app runs on simulated 
 |---|---|
 | `VITE_USE_MOCK` | `true` uses simulated data, `false` uses the REST API |
 | `VITE_API_BASE_URL` | Backend base URL. Local: `http://localhost:5000/api/v1`. Production: `https://warungcerdas-backend.onrender.com/api/v1` |
-| `VITE_AI_BASE_URL` | Photo detection service (Hugging Face Space) |
+| `VITE_AI_BASE_URL` | Photo detection service (Hugging Face Space): `https://ali1618-warungcerdas-sku-detector.hf.space`. Required when `VITE_USE_MOCK=false`; without it photo scan shows an error |
 
-The backend on Render sleeps when idle. On startup the app wakes it through `/health`, which can take up to 30 seconds.
+The backend on Render sleeps when idle. On startup the app wakes it through `/health` (30 s per attempt, retried once; a cold start was measured at about 38 s).
 
 ## Scripts
 
@@ -72,7 +73,7 @@ In mock mode, add `?mock=<scenario>` before the `#`, for example `/?mock=scanfai
 | `offline` | No network |
 | `loadfail` | Initial load failure |
 | `empty` | Empty data |
-| `aifail` | Assistant failure |
+| `aifail` | Product category/unit suggestion failure |
 | `scanfail` | Photo scan failure |
 | `scanempty` | Photo scan with no detections |
 
@@ -82,9 +83,9 @@ To test the real Axios path against a contract-shaped stub, run `node tests/e2e/
 
 | Path | Contents |
 |---|---|
-| `src/app/` | App shell, router, bottom navigation, splash screen |
+| `src/app/` | App shell, router, splash screen, bottom navigation, desktop rail |
 | `src/components/ui/` | Shared UI components (Button, Sheet, icons, ...) |
-| `src/features/` | One folder per module: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `asisten`, `auth` |
+| `src/features/` | One folder per module: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `auth` |
 | `src/lib/` | Formatting, date, and parsing helpers |
 | `src/services/` | HTTP client, backend contract adapters, mock data |
 | `tests/` | Unit tests; browser tests in `tests/e2e/` |

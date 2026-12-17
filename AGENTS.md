@@ -23,9 +23,9 @@ WarungCerdas frontend: a mobile-first web app for a small Indonesian grocery sho
 
 | Path | Contents |
 |---|---|
-| `src/app/` | App shell, router, bottom nav, splash |
+| `src/app/` | App shell, router, splash, bottom nav, desktop rail |
 | `src/components/ui/` | Shared UI components |
-| `src/features/<module>/` | One folder per screen group: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `asisten`, `auth` |
+| `src/features/<module>/` | One folder per screen group: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `auth` |
 | `src/lib/` | Formatting, dates, parsing helpers |
 | `src/services/` | HTTP client, backend contract adapters, mock data |
 | `tests/` | Unit tests and `tests/e2e/` |
@@ -51,6 +51,6 @@ Figma file "Warung Cerdas": use only the **Hi-Fi Mobile v2 · WarungCerdas** pag
 
 ## Current state
 
-- Mobile layout is done for all screens. Desktop layout (>= 1024 px) is not built yet.
+- Mobile and desktop layouts are built. Desktop gaps are listed in `docs/superpowers/plans/2026-12-17-desktop-layout.md`.
 - Some features wait on backend endpoints that do not exist yet; see `docs/catatan-integrasi-backend.md`.
 - Planned work lives in `docs/superpowers/plans/`.

@@ -24,7 +24,12 @@ function toApiError(error) {
 
 export function createHttp(baseURL) {
   const http = axios.create({ baseURL, timeout: TIMEOUT_MS });
-  http.interceptors.request.use((config) => {
+  // While the server wakes (GET /health), other requests wait for it, so their 15 s timeout starts
+  // once Render is up instead of running out during a cold start. Requests with skipHold go straight out.
+  let hold = null;
+  http.holdUntil = (promise) => { hold = Promise.resolve(promise).catch(() => {}); };
+  http.interceptors.request.use(async (config) => {
+    if (hold && !config.skipHold) await hold;
     const token = getToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;

@@ -21,16 +21,16 @@
 
 ### Task 1: Contract diff
 
-- [ ] Compare `src/services/*Service.js` against `openapi.json` endpoint by endpoint: path, method, query params, body fields, response fields, error codes.
-- [ ] Record every mismatch in a table at the bottom of this file ("Findings"). Do not fix yet.
+- [x] Compare `src/services/*Service.js` against `openapi.json` endpoint by endpoint: path, method, query params, body fields, response fields, error codes.
+- [x] Record every mismatch in a table at the bottom of this file ("Findings"). Do not fix yet.
 
 ### Task 2: Live smoke test
 
-Use a test account from the backend team. Do not use production data you cannot clean up.
+**Run by a team member, not by an AI agent:** this logs in to the production backend and writes real data. Use a test account from the backend team. Do not use production data you cannot clean up.
 
 - [ ] `.env`: `VITE_USE_MOCK=false`, `VITE_API_BASE_URL` = Render URL. Start `npm run dev`.
 - [ ] Walk each flow and note results in "Findings":
-  - [ ] Splash wakes the server (`/health`, up to 30 s) and shows the cold-start message.
+  - [ ] First open in a tab: the splash covers the server wake (`/health`, up to 30 s, retried once) and shows the cold-start message. Refreshes open at once; requests wait for the wake, and Login says the server is waking after 5 s.
   - [ ] Login, wrong password, expired token -> back to login with cart kept.
   - [ ] Products: list, create, edit, delete, categories and units match backend enums.
   - [ ] Stock-in: create batch with and without expiry date; dispose batch.
@@ -65,7 +65,17 @@ Use a test account from the backend team. Do not use production data you cannot 
 
 ## Findings
 
-_Fill in during Tasks 1-2._
+Task 1 done 17 Dec 2026 against `api-contract.md` and `openapi.json` (backend `5811897`).
+
+**Result: no frontend mismatches found.** Every path, method, query parameter, and request body field the services send exists in the contract, and every snake_case response field the services read appears in the contract or OpenAPI file.
 
 | Area | Expected (contract) | Actual | Side to fix | Status |
 |---|---|---|---|---|
+| All 18 endpoints | Paths and methods per `openapi.json` | All called with matching paths and methods (health, auth x2, products x6, batches x3, transactions x3, recap x3) | - | OK |
+| `GET /recap/export` rows | `transaction_id` not listed in `api-contract.md` | Backend query returns `t.id AS transaction_id` (`recapController.ts`); frontend reads it | Backend docs | Ask Yasyfi to document the field |
+| `GET /products` filters | `search`, `category`, `is_favorite`, `low_stock` supported | Frontend loads all and filters on the client | - | OK for shop-sized catalogs |
+| `GET /batches?exp_status` | Supported | Not used; frontend filters by `exp_status` on the client | - | OK |
+| `GET /health` live | 200, cold start | 200 after 37.7 s (17 Dec 2026) | - | Exceeds the 30 s timeout; fixed by one retry (see note) |
+| `POST /products/suggest-meta` | AI suggests category and unit from a product name | Backend posts JSON `{product_name}` to `AI_SERVICE_URL/predict`, but the only AI service (`ai-service`, YOLOv11s) takes a multipart **photo** at `/predict` and has no text model. Every call ends in `fallback: true` | Backend + AI team | Ask Yasyfi and Hafiz: drop the AI wording or build a text model. Frontend must not label the result "AI" while it is a fallback |
+
+Note: the measured cold start (37.7 s) is longer than the 30 s `/health` timeout, so `/health` is retried once. The splash plays once per browser tab so refreshes during a shift are instant; requests wait for the wake, and Login shows "Server sedang bangun" after 5 s.

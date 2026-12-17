@@ -1,11 +1,12 @@
+import { useState } from 'react';
 import Button from './Button.jsx';
-import { ChevronRightIcon, CheckIcon } from './icons.jsx';
+import { ChevronDownIcon, ChevronRightIcon, CheckIcon } from './icons.jsx';
 import Sheet from './Sheet.jsx';
 
 const chipTones = {
   danger: 'bg-danger-bg text-danger',
   warn: 'bg-warn-bg text-warn',
-  ok: 'bg-[#E3F3EA] text-daun',
+  ok: 'bg-daun-tint text-daun',
   muted: 'bg-sunken text-ink-2',
 };
 
@@ -100,9 +101,9 @@ export function PickerSheet({ title, options, value, onPick, onClose }) {
       <h2 className="mb-1 text-[17px] font-semibold">{title}</h2>
       <ul>
         {options.map((o) => (
-          <li key={o.value}>
+          <li key={o.value} className="border-b border-line last:border-0">
             <button type="button" onClick={() => onPick(o.value)} aria-pressed={o.value === value}
-              className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-hairline py-3 text-left text-[15px] last:border-0">
+              className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left text-[15px] active:bg-sunken">
               <span>
                 <span className={o.value === value ? 'font-semibold' : ''}>{o.label}</span>
                 {o.sub && <span className="block text-xs text-ink-3">{o.sub}</span>}
@@ -113,5 +114,39 @@ export function PickerSheet({ title, options, value, onPick, onClose }) {
         ))}
       </ul>
     </Sheet>
+  );
+}
+
+/**
+ * Favorit and Semua stay as buttons; every category goes behind one "Kategori" button that opens a list.
+ * Three fixed buttons, so nothing has to be swiped sideways. Category ids start with "cat:".
+ */
+export function CategoryChips({ chips, active, onSelect }) {
+  const [picking, setPicking] = useState(false);
+  const fixed = chips.filter((c) => !c.id.startsWith('cat:'));
+  const categories = chips.filter((c) => c.id.startsWith('cat:'));
+  const chosen = categories.find((c) => c.id === active);
+  const pill = (on) => `flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold ${on ? 'bg-ink text-white' : 'border border-hairline bg-surface'}`;
+  return (
+    <>
+      <div role="group" aria-label="Pilih kategori" className="grid grid-cols-[auto_auto_minmax(0,1fr)] gap-2 sm:flex">
+        {fixed.map(({ id, label, count }) => (
+          <button key={id} type="button" aria-pressed={active === id} onClick={() => onSelect(id)} className={pill(active === id)}>
+            {label}{count !== undefined && <span className="font-medium opacity-60">{count}</span>}
+          </button>
+        ))}
+        {categories.length > 0 && (
+          <button type="button" aria-haspopup="dialog" aria-pressed={!!chosen} onClick={() => setPicking(true)} className={pill(!!chosen)}>
+            <span className="truncate">{chosen ? chosen.label : 'Kategori'}</span>
+            <ChevronDownIcon className="size-4 shrink-0" />
+          </button>
+        )}
+      </div>
+      {picking && (
+        <PickerSheet title="Kategori" value={chosen?.id ?? ''}
+          options={categories.map((c) => ({ value: c.id, label: c.label, sub: c.count !== undefined ? `${c.count} barang` : undefined }))}
+          onClose={() => setPicking(false)} onPick={(id) => { onSelect(id); setPicking(false); }} />
+      )}
+    </>
   );
 }
