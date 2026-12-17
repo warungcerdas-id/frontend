@@ -48,7 +48,7 @@ export function SubPage({ children, withBar = false }) {
 /** Bilah tombol tetap di bawah, dipakai formulir. */
 export function BottomBar({ children }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-surface lg:left-24">
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-surface lg:left-24 xl:left-60">
       <div className="mx-auto max-w-md space-y-2 md:max-w-[640px] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{children}</div>
     </div>
   );

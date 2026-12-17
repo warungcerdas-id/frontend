@@ -31,6 +31,7 @@ function Root() {
   const [fading, setFading] = useState(false); // splash fading out over the next screen
   const [slow, setSlow] = useState(false);
   const [expired, setExpired] = useState(false);
+  const [user, setUser] = useState(null); // { name, username } for the desktop sidebar profile
 
   useEffect(() => onUnauthorized(() => { setExpired(true); setPhase('login'); }), []);
 
@@ -44,7 +45,7 @@ function Root() {
       if (intro) await waking;
       let target = 'login';
       if (getToken()) {
-        try { await api.auth.me(); target = 'app'; } catch (err) {
+        try { setUser(await api.auth.me()); target = 'app'; } catch (err) {
           if (err.code === 'UNAUTHORIZED') clearToken(); else target = 'app'; // offline: each page shows its own message
         }
       }
@@ -73,8 +74,8 @@ function Root() {
 
   return (
     <>
-      {phase === 'login' && <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />}
-      {phase === 'app' && <Outlet onLogout={logout} />}
+      {phase === 'login' && <LoginPage expired={expired} onLoggedIn={(signedIn) => { setExpired(false); setUser(signedIn ?? null); setPhase('app'); }} />}
+      {phase === 'app' && <Outlet user={user} onLogout={logout} />}
       {(phase === 'splash' || fading) && (
         <Splash waiting={introDone && !next} slow={slow} leaving={phase !== 'splash'} onIntroEnd={endIntro} onLeft={endFade} />
       )}
@@ -82,15 +83,15 @@ function Root() {
   );
 }
 
-function Outlet({ onLogout }) {
+function Outlet({ user, onLogout }) {
   const { path, query } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [path]);
   const match = matchRoute(routes, path);
 
   if (!match) {
     return (
-      <div className="lg:pl-24">
-        <NavRail />
+      <div className="lg:pl-24 xl:pl-60">
+        <NavRail user={user} onLogout={onLogout} />
         <main className="mx-auto max-w-md space-y-3 px-4 pt-16">
           <Message title="Halaman tidak ketemu" text="Alamat ini tidak ada di WarungCerdas." actionLabel="Ke Kasir" onAction={() => navigate('/', { replace: true })} />
         </main>
@@ -100,8 +101,8 @@ function Outlet({ onLogout }) {
   const { route, params } = match;
   const Page = route.component;
   return (
-    <div className="lg:pl-24">
-      <NavRail />
+    <div className="lg:pl-24 xl:pl-60">
+      <NavRail user={user} onLogout={onLogout} />
       <Page key={path} params={params} query={query} onLogout={onLogout} />
       {route.tab && <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md lg:hidden"><BottomNav /></div>}
     </div>

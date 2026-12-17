@@ -115,7 +115,7 @@ export default function KasirPage() {
         {content}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 lg:right-[400px] lg:bottom-6 lg:left-24">
+      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 lg:right-[400px] lg:bottom-6 lg:left-24 xl:left-60">
         <div className="space-y-2 px-3">
           {(!online || stale) && <Toast icon={OfflineIcon} title="Koneksi terputus" text="Keranjang tidak hilang." actionLabel="Muat ulang" onAction={reload} />}
           {success && <Toast icon={CheckIcon} {...success} />}
