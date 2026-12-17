@@ -31,9 +31,14 @@ export const countFilters = (rows) => ({
   unrecorded: rows.filter((r) => r.flags.unrecorded).length,
 });
 
+const URGENCY = ['expired', 'near', 'low', 'unrecorded', 'safe'];
+
+/** Filtered rows, most urgent first (Figma Stok list): expired, near expiry, low, unrecorded, safe. Ties keep catalog order. */
 export function filterRows(rows, filter, term = '') {
   const t = term.trim().toLowerCase();
-  return rows.filter((r) => (filter === 'all' || r.flags[filter]) && (!t || r.product.name.toLowerCase().includes(t)));
+  return rows
+    .filter((r) => (filter === 'all' || r.flags[filter]) && (!t || r.product.name.toLowerCase().includes(t)))
+    .sort((a, b) => URGENCY.indexOf(a.primary) - URGENCY.indexOf(b.primary));
 }
 
 /** Teks chip di daftar Stok. */

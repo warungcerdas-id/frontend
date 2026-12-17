@@ -4,6 +4,7 @@ import { createHttp } from '../src/services/http.js';
 import { createApiTransactionService } from '../src/services/transactionService.js';
 import { createApiProductService } from '../src/services/productService.js';
 import { createApiAuthService } from '../src/services/authService.js';
+import { AI_NOT_SET, createApiScanService } from '../src/services/scanService.js';
 import { ApiError } from '../src/services/errors.js';
 import { createMockApi } from '../src/services/mock/mockApi.js';
 import { createCheckout } from '../src/features/kasir/lib/checkout.js';
@@ -213,4 +214,34 @@ test('wake: retries /health once after a timeout (Render cold start measured at 
   calls.length = 0;
   await assert.rejects(createApiAuthService(fakeHttp(5)).wake(), { code: 'TIMEOUT' });
   assert.equal(calls.length, 2);
+});
+
+test('wake: one shared /health, other requests wait for it before their own timeout starts', async () => {
+  const http = createHttp('http://x/api/v1');
+  const log = [];
+  let wakeUp;
+  http.defaults.adapter = async (config) => {
+    log.push(`start ${config.url}`);
+    if (config.url === '/health') await new Promise((resolve) => { wakeUp = resolve; });
+    log.push(`end ${config.url}`);
+    return { data: envelope({ id: 1 }), status: 200, statusText: '', headers: {}, config };
+  };
+  const auth = createApiAuthService(http);
+  const waking = auth.wake();
+  assert.equal(auth.wake(), waking);
+  const me = auth.me();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(log, ['start /health']);
+  wakeUp();
+  await Promise.all([waking, me]);
+  assert.deepEqual(log, ['start /health', 'end /health', 'start /auth/me', 'end /auth/me']);
+});
+
+test('scan: no AI base URL means a clear error, never a guessed address', async () => {
+  const original = console.error; console.error = () => {};
+  try {
+    const scan = createApiScanService(undefined);
+    await scan.wake();
+    await assert.rejects(scan.detect(new Blob([''], { type: 'image/jpeg' })), (err) => err.code === 'VALIDATION' && err.message === AI_NOT_SET);
+  } finally { console.error = original; }
 });

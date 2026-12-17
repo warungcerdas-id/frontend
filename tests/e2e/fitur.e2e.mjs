@@ -4,8 +4,10 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
 const browser = await chromium.launch();
 const results = [], errors = [];
 const DESKTOP = { width: 1440, height: 900 };
-async function check(no, name, fn, { hash = '/', query = '', viewport } = {}) {
-  const ctx = await browser.newContext(viewport ? { viewport } : { viewport: { width: 390, height: 800 }, hasTouch: true });
+// Mock mode needs a session like the real app. session: false = start signed out. Reduced motion skips the splash intro.
+async function check(no, name, fn, { hash = '/', query = '', viewport, session = true } = {}) {
+  const ctx = await browser.newContext({ ...(viewport ? { viewport } : { viewport: { width: 390, height: 800 }, hasTouch: true }), reducedMotion: 'reduce' });
+  if (session) await ctx.addInitScript(() => { if (!sessionStorage.getItem('e2e-started')) { sessionStorage.setItem('e2e-started', '1'); localStorage.setItem('wc_token', 'mock-token'); } });
   const page = await ctx.newPage(); page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => errors.push(`${no}: ${e.message}`));
   try { await page.goto(`${BASE}/${query}#${hash}`); await fn(page); results.push({ no, name, ok: true }); }
@@ -72,13 +74,43 @@ await check('F12', 'Pengaturan: nilai tidak valid ditolak, nilai valid tersimpan
   await f.fill('45'); await btn(p, 'Simpan pengaturan').click(); await see(p, /tersimpan|Tersimpan/);
 }, { hash: '/pengaturan' });
 
-await check('F13', 'Asisten: Catat cepat membaca teks lalu memasukkan ke keranjang Kasir', async (p) => {
-  await p.getByLabel(/Ketik apa yang dibeli|Contoh/).first().fill('telur 2 kg, kopi 3').catch(async () => p.locator('textarea, input').first().fill('telur 2 kg, kopi 3'));
-  await btn(p, 'Baca teks').click(); await see(p, 'Telur'); await btn(p, 'Masukkan keranjang').click(); await see(p, /barang · lihat keranjang/);
+await check('F13', 'AI: foto dihitung, SKU dihubungkan ke produk, lalu Stok masuk terisi', async (p) => {
+  await see(p, /Baru mengenali 8 barang/);
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await see(p, '4 barang terdeteksi');
+  await btn(p, /Aqua Botol 600ml/).click();
+  await dlg(p).getByRole('button', { name: /Air mineral 600ml/ }).click();
+  await see(p, 'Aqua Botol 600ml terhubung');
+  await btn(p, /Aqua Botol 600ml/).click();
+  await dlg(p).getByRole('button', { name: 'Catat stok masuk 3 botol' }).click();
+  await p.waitForURL(/#\/stok\/masuk\?produk=air&jumlah=3$/);
+  await see(p, 'Air mineral 600ml');
 }, { hash: '/ai' });
 
-await check('F14', 'Asisten: Tanya stok menipis dijawab dari data', async (p) => {
-  await btn(p, 'Tanya').click(); await p.getByLabel('Pertanyaan').fill('stok apa yang menipis'); await btn(p, 'Kirim').click(); await see(p, 'Terigu');
+await check('F14', 'AI: foto gagal dan foto kosong punya jalan keluar', async (p) => {
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await btn(p, 'Coba foto lagi').waitFor(); await btn(p, 'Catat manual').waitFor();
+  await p.goto(`${BASE}/?mock=scanempty#/ai`);
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await see(p, /Produk tidak terdeteksi/);
+}, { hash: '/ai', query: '?mock=scanfail' });
+
+await check('F19', 'Tanpa sesi: splash lalu Login, Kasir tidak terbuka', async (p) => {
+  await p.getByLabel('Username').waitFor();
+  if (await p.getByRole('navigation', { name: 'Menu utama' }).count()) throw new Error('app opened without login');
+  await p.getByLabel('Username').fill('pakdede'); await p.getByLabel('Kata sandi').fill('salah');
+  await btn(p, 'Masuk').click(); await see(p, 'Username atau kata sandi salah');
+  await p.getByLabel('Kata sandi').fill('password123'); await btn(p, 'Masuk').click();
+  await see(p, 'Hari ini');
+}, { session: false });
+
+await check('F20', 'AI: hasil foto yang terhubung masuk keranjang Kasir', async (p) => {
+  await p.evaluate(() => localStorage.setItem('wc_scan_links', JSON.stringify({ aqua_botol_600ml: 'air', indomie_mi_goreng_85g: 'mie' })));
+  await p.reload();
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await btn(p, 'Masukkan 2 barang ke keranjang').click();
+  await see(p, '2 barang masuk keranjang');
+  await p.getByRole('button', { name: /2 barang · lihat keranjang/ }).waitFor();
 }, { hash: '/ai' });
 
 await check('F15', 'Dasbor: unggah CSV salah format ditolak dengan pesan', async (p) => {
@@ -100,7 +132,7 @@ await check('F17', 'Navigasi: tombol kembali browser mengikuti rute', async (p) 
 
 await check('F18', 'Keluar: logout kembali ke Masuk', async (p) => {
   await p.evaluate(() => { location.hash = '#/pengaturan'; }); await btn(p, 'Keluar').click(); await btn(p, 'Keluar').last().click().catch(() => {});
-  await see(p, /Masuk/);
+  await p.getByLabel('Username').waitFor();
 });
 
 await check('D01', 'Desktop: rail replaces bottom nav, cart panel saves a sale', async (p) => {

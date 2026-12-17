@@ -5,7 +5,6 @@ import { ToastProvider } from '../components/ui/ToastHost.jsx';
 import LoginPage from '../features/auth/LoginPage.jsx';
 import { api } from '../services/index.js';
 import { clearToken, getToken, onUnauthorized } from '../services/auth.js';
-import { USE_MOCK } from '../services/config.js';
 import BottomNav from './BottomNav.jsx';
 import NavRail from './NavRail.jsx';
 import { navigate, useLocation } from './router.jsx';
@@ -13,42 +12,59 @@ import { routes } from './routes.jsx';
 import { matchRoute } from './routing.js';
 import Splash from './Splash.jsx';
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export default function App() {
   return <ToastProvider><Root /></ToastProvider>;
 }
 
+const INTRO_KEY = 'wc_intro_seen';
+const introSeen = () => { try { return sessionStorage.getItem(INTRO_KEY) === '1'; } catch { return false; } };
+const markIntroSeen = () => { try { sessionStorage.setItem(INTRO_KEY, '1'); } catch { /* private mode: replay next time */ } };
+
 function Root() {
-  const [phase, setPhase] = useState('splash'); // splash | login | app
+  // The splash covers the Render cold start (~38 s) when the app is first opened. It plays once per
+  // browser tab: a refresh during the shift opens straight away, so the till is never held up.
+  // No valid session = Login first, mock mode too, so the shop's data never shows before signing in.
+  const [intro] = useState(() => !introSeen());
+  const [phase, setPhase] = useState(() => (intro ? 'splash' : getToken() ? 'app' : 'login')); // splash | login | app
+  const [next, setNext] = useState(null); // where the splash goes once the session is known
+  const [introDone, setIntroDone] = useState(false);
+  const [fading, setFading] = useState(false); // splash fading out over the next screen
   const [slow, setSlow] = useState(false);
   const [expired, setExpired] = useState(false);
+  const [user, setUser] = useState(null); // { name, username } for the desktop sidebar profile
 
   useEffect(() => onUnauthorized(() => { setExpired(true); setPhase('login'); }), []);
 
-  // Splash: bangunkan server (cold start sampai 30 detik) lalu periksa sesi.
+  // Wake the server and check a saved session. API requests wait for the wake, so their 15 s timeout
+  // starts once the server is up. With the splash, it waits for both; without, it runs in the background.
   useEffect(() => {
-    if (phase !== 'splash') return undefined;
     let live = true;
-    const started = Date.now();
-    const slowTimer = setTimeout(() => live && setSlow(true), 4000);
+    const slowTimer = intro ? setTimeout(() => live && setSlow(true), 4000) : null;
     (async () => {
-      let next = 'login';
-      if (USE_MOCK) next = 'app';
-      else {
-        await api.auth.wake().catch(() => {});
-        if (getToken()) {
-          try { await api.auth.me(); next = 'app'; } catch (err) {
-            if (err.code === 'UNAUTHORIZED') clearToken(); else next = 'app'; // tidak ada sinyal: halaman menampilkan pesannya sendiri
-          }
+      const waking = api.auth.wake().catch(() => {});
+      if (intro) await waking;
+      let target = 'login';
+      if (getToken()) {
+        try { setUser(await api.auth.me()); target = 'app'; } catch (err) {
+          if (err.code === 'UNAUTHORIZED') clearToken(); else target = 'app'; // offline: each page shows its own message
         }
       }
-      await sleep(Math.max(0, (USE_MOCK ? 400 : 900) - (Date.now() - started)));
-      if (live) setPhase(next);
+      if (!live) return;
+      if (intro) setNext(target);
+      else if (target === 'login') setPhase('login');
     })();
     return () => { live = false; clearTimeout(slowTimer); };
-  }, [phase]);
+  }, [intro]);
 
+  useEffect(() => {
+    if (phase !== 'splash' || !next || !introDone) return;
+    markIntroSeen();
+    setPhase(next);
+    setFading(true);
+  }, [phase, next, introDone]);
+
+  const endIntro = useCallback(() => setIntroDone(true), []);
+  const endFade = useCallback(() => setFading(false), []);
   const logout = useCallback(() => {
     clearToken();
     setExpired(false);
@@ -56,20 +72,26 @@ function Root() {
     setPhase('login');
   }, []);
 
-  if (phase === 'splash') return <Splash slow={slow} />;
-  if (phase === 'login') return <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />;
-  return <Outlet onLogout={logout} />;
+  return (
+    <>
+      {phase === 'login' && <LoginPage expired={expired} onLoggedIn={(signedIn) => { setExpired(false); setUser(signedIn ?? null); setPhase('app'); }} />}
+      {phase === 'app' && <Outlet user={user} onLogout={logout} />}
+      {(phase === 'splash' || fading) && (
+        <Splash waiting={introDone && !next} slow={slow} leaving={phase !== 'splash'} onIntroEnd={endIntro} onLeft={endFade} />
+      )}
+    </>
+  );
 }
 
-function Outlet({ onLogout }) {
+function Outlet({ user, onLogout }) {
   const { path, query } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [path]);
   const match = matchRoute(routes, path);
 
   if (!match) {
     return (
-      <div className="lg:pl-24">
-        <NavRail />
+      <div className="lg:pl-24 xl:pl-60">
+        <NavRail user={user} onLogout={onLogout} />
         <main className="mx-auto max-w-md space-y-3 px-4 pt-16">
           <Message title="Halaman tidak ketemu" text="Alamat ini tidak ada di WarungCerdas." actionLabel="Ke Kasir" onAction={() => navigate('/', { replace: true })} />
         </main>
@@ -79,8 +101,8 @@ function Outlet({ onLogout }) {
   const { route, params } = match;
   const Page = route.component;
   return (
-    <div className="lg:pl-24">
-      <NavRail />
+    <div className="lg:pl-24 xl:pl-60">
+      <NavRail user={user} onLogout={onLogout} />
       <Page key={path} params={params} query={query} onLogout={onLogout} />
       {route.tab && <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md lg:hidden"><BottomNav /></div>}
     </div>
