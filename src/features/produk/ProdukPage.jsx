@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { navigate, useLocation } from '../../app/router.jsx';
 import { takeFlash } from '../../app/flash.js';
 import { OfflineIcon, SearchIcon, CheckIcon } from '../../components/ui/icons.jsx';
-import { Chips, ListGroup, ListSkeleton, Message, Row, StatusChip } from '../../components/ui/Bits.jsx';
+import { CategoryChips, ListGroup, ListSkeleton, Message, Row, StatusChip } from '../../components/ui/Bits.jsx';
 import { darkAction, FilterBar, TabHeader, TabPage } from '../../components/ui/Page.jsx';
 import Table from '../../components/ui/Table.jsx';
 import { useToast } from '../../components/ui/ToastHost.jsx';
@@ -35,7 +35,7 @@ export default function ProdukPage({ query: route = {} }) {
   const chips = [
     { id: 'semua', label: 'Semua', count: products.length },
     { id: 'favorit', label: 'Favorit', count: favorites.length },
-    ...categories.map((c) => ({ id: `cat:${c}`, label: c })),
+    ...categories.map((c) => ({ id: `cat:${c}`, label: c, count: products.filter((p) => p.category === c).length })),
   ];
   const query = term.trim().toLowerCase();
   const visible = query
@@ -96,7 +96,7 @@ export default function ProdukPage({ query: route = {} }) {
           <input value={term} onChange={(e) => setTerm(e.target.value)} type="search" aria-label="Cari produk" placeholder="Cari produk"
             className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink-3" />
         </label>
-        {!query && status !== 'loading' && status !== 'error' && products.length > 0 && <Chips items={chips} active={active} onSelect={setChip} label="Kelompok produk" />}
+        {!query && status !== 'loading' && status !== 'error' && products.length > 0 && <CategoryChips chips={chips} active={active} onSelect={setChip} />}
       </FilterBar>
       {content}
     </TabPage>
