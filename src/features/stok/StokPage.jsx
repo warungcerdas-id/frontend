@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../../app/router.jsx';
 import { Chips, ListGroup, ListSkeleton, Message, Row, StatusChip } from '../../components/ui/Bits.jsx';
 import { OfflineIcon, SearchIcon } from '../../components/ui/icons.jsx';
@@ -11,6 +11,9 @@ import { errorText } from '../../lib/messages.js';
 import { useLoad } from '../../lib/useLoad.js';
 import { api } from '../../services/index.js';
 import { getSettings } from '../../services/settings.js';
+import { useIsDesktop } from '../../lib/useMedia.js';
+import { withQuery } from '../../app/routing.js';
+import { StokDetailPanel } from './StokDetailPage.jsx';
 import { chipText, countFilters, filterRows, STATUS_TONE, stockRows } from './lib/status.js';
 
 const FROM_QUERY = { menipis: 'low', hampir: 'near', kedaluwarsa: 'expired', belum: 'unrecorded' };
@@ -48,6 +51,11 @@ export default function StokPage({ query }) {
     { id: 'unrecorded', label: 'Belum dicatat', count: counts.unrecorded },
   ];
   const visible = filterRows(rows, filter, term);
+  // Desktop: the selected product opens in a side panel (?pilih=id) instead of its own page.
+  const desktop = useIsDesktop();
+  const selected = desktop ? query.pilih : undefined;
+  const open = (id) => (desktop ? navigate(withQuery('/stok', { pilih: id })) : navigate(`/stok/${id}`));
+  const close = useCallback(() => navigate('/stok', { replace: true }), []);
   const noStock = rows.every((r) => r.product.stock === 0 && !r.flags.unrecorded);
 
   let content;
@@ -69,7 +77,7 @@ export default function StokPage({ query }) {
               </ListGroup>
             </div>
             <Table label="Saldo stok" columns={stockColumns} rows={visible} rowKey={(r) => r.product.id}
-              onRowClick={(r) => navigate(`/stok/${r.product.id}`)} />
+              selectedKey={selected} onRowClick={(r) => open(r.product.id)} />
           </>
         ) : (
           <Message title={term ? `“${term.trim()}” tidak ada di stok` : 'Tidak ada barang di sini'} text="Pilih Semua untuk melihat seluruh barang." actionLabel="Lihat semua" onAction={() => { setFilter('all'); setTerm(''); }} />
@@ -84,6 +92,7 @@ export default function StokPage({ query }) {
   }
 
   return (
+    <div className={selected ? 'lg:pr-[440px]' : ''}>
     <TabPage>
       <TabHeader title="Stok" action={(
         <div className="flex gap-2">
@@ -99,5 +108,7 @@ export default function StokPage({ query }) {
       {status !== 'loading' && status !== 'error' && !noStock && <Chips items={chips} active={filter} onSelect={setFilter} label="Saring stok" />}
       {content}
     </TabPage>
+    {selected && <StokDetailPanel id={selected} onClose={close} onChanged={reload} />}
+    </div>
   );
 }
