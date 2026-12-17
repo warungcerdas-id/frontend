@@ -18,6 +18,9 @@ const failure = {
 };
 
 // Desktop brand panel: what the app does, in the shop's own words.
+// Brand panel entrance: each item starts 90 ms after the one before it.
+const enter = (step) => ({ animationDelay: `${step * 90}ms` });
+
 const FEATURES = [
   { icon: CartIcon, title: 'Kasir cepat', text: 'Catat jualan, termasuk barang timbangan.' },
   { icon: ClipboardIcon, title: 'Stok dan kedaluwarsa', text: 'Tahu barang yang menipis atau hampir lewat EXP.' },
@@ -73,12 +76,12 @@ export default function LoginPage({ expired = false, onLoggedIn }) {
       {/* Desktop brand panel: same 440 px column and vertical centre as the form, so both halves mirror. */}
       <section className="hidden items-center justify-center bg-ink px-12 text-white lg:flex">
         <div className="w-full max-w-[440px]">
-          <div className="h-[126.5px] w-[114.4px]"><Awning className="origin-top-left scale-[1.1]" /></div>
-          <p className="mt-6 text-[48px]/[56px] font-semibold tracking-[-0.02em]">WarungCerdas</p>
-          <p className="mt-2 text-xl/[28px] text-white/72">Catat jualan dan stok warung, cepat dan rapi.</p>
+          <div className="h-[126.5px] w-[114.4px] animate-enter"><Awning breeze className="origin-top-left scale-[1.1]" /></div>
+          <p className="mt-6 animate-enter text-[48px]/[56px] font-semibold tracking-[-0.02em]" style={enter(1)}>WarungCerdas</p>
+          <p className="mt-2 animate-enter text-xl/[28px] text-white/72" style={enter(2)}>Catat jualan dan stok warung, cepat dan rapi.</p>
           <ul className="mt-10 space-y-4 border-t border-white/12 pt-8">
-            {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-3.5">
+            {FEATURES.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="flex animate-enter gap-3.5" style={enter(3 + i)}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/8 text-kunyit"><Icon className="size-5" /></span>
                 <span>
                   <span className="block text-[15px]/[20px] font-semibold">{title}</span>
@@ -94,9 +97,9 @@ export default function LoginPage({ expired = false, onLoggedIn }) {
         {/* Mobile brand header: gives the screen the shop's identity instead of a bare form. */}
         <header className="bg-ink px-6 pt-[max(3.5rem,env(safe-area-inset-top))] pb-14 text-white lg:hidden">
           <div className="mx-auto max-w-md">
-            <div className="h-[69px] w-[62.4px]"><Awning className="origin-top-left scale-[0.6]" /></div>
-            <p className="mt-4 text-[30px]/[36px] font-semibold tracking-[-0.02em]">WarungCerdas</p>
-            <p className="mt-1 text-[15px]/[21px] text-white/72">Catat jualan dan stok warung, cepat dan rapi.</p>
+            <div className="h-[69px] w-[62.4px] animate-enter"><Awning breeze className="origin-top-left scale-[0.6]" /></div>
+            <p className="mt-4 animate-enter text-[30px]/[36px] font-semibold tracking-[-0.02em]" style={enter(1)}>WarungCerdas</p>
+            <p className="mt-1 animate-enter text-[15px]/[21px] text-white/72" style={enter(2)}>Catat jualan dan stok warung, cepat dan rapi.</p>
           </div>
         </header>
 

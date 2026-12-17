@@ -41,6 +41,8 @@ const weigh = async (page, name, digits) => {
   for (const d of digits) await dialog(page).getByRole('button', { name: d, exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Masukkan keranjang' }).click();
 };
+// Going past recorded stock asks right away; the owner confirms the goods are on the shelf.
+const confirmOver = (page) => dialog(page).getByRole('button', { name: 'Barangnya ada, tetap jual' }).click();
 
 await check(1, 'Produk tampil', async (page) => {
   await tile(page, 'Air mineral').waitFor();
@@ -111,6 +113,8 @@ await check(9, 'Keranjang kosong', async (page) => {
 });
 await check(10, 'Melebihi stok', async (page) => {
   await weigh(page, 'Terigu', '5');
+  await see(page, 'Stok Terigu tinggal 4 kg');
+  await confirmOver(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await see(page, 'Stok Terigu kurang');
   await see(page, /Tercatat 4 kg, di keranjang 5 kg/);
@@ -118,6 +122,7 @@ await check(10, 'Melebihi stok', async (page) => {
 });
 await check(11, 'Batal, ubah jumlah', async (page) => {
   await weigh(page, 'Terigu', '5');
+  await confirmOver(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Batal, ubah jumlah' }).click();
   await dialog(page).getByRole('heading', { name: 'Keranjang' }).waitFor();
@@ -126,10 +131,11 @@ await check(11, 'Batal, ubah jumlah', async (page) => {
 });
 await check(12, 'Catat koreksi', async (page) => {
   await weigh(page, 'Terigu', '5');
+  await confirmOver(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Lanjutkan, catat koreksi' }).click();
   await see(page, 'Selisih stok dicatat sebagai koreksi.');
-  await see(page, 'Sisa -1 kg · menipis');
+  await see(page, 'Stok tercatat -1 kg, perlu dicek');
   return 'Tersimpan, koreksi dicatat (data tiruan), stok -1 kg seperti backend';
 });
 await check(13, 'Simpan berhasil', async (page) => {
@@ -277,6 +283,7 @@ if (API_APP) {
   await check(26, 'Stok kurang: 409 lalu koreksi', async (page) => {
     await login(page);
     for (let i = 0; i < 3; i += 1) await tile(page, 'Barang D').click();
+    await confirmOver(page);
     await save(page);
     await see(page, 'Stok Barang D kurang');
     await see(page, /Tercatat 2 pcs, di keranjang 3 pcs/);

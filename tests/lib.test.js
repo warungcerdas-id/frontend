@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rupiah, qtyText } from '../src/features/kasir/lib/format.js';
-import { addQty, setQty, cartTotal, findShortages } from '../src/features/kasir/lib/cart.js';
+import { addQty, setQty, cartTotal, exceedsStock, findShortages } from '../src/features/kasir/lib/cart.js';
 import { parseQuickInput, isQuickInput } from '../src/features/kasir/lib/quickInput.js';
 
 const p = (id, name, price, extra = {}) => ({ id, name, price, unit: 'pcs', stock: 10, isWeighed: false, ...extra });
@@ -71,4 +71,12 @@ test('jumlah dibatasi 2 desimal seperti kolom database', () => {
   assert.equal(addQty([], telur, 0.125)[0].qty, 0.13);
   assert.equal(parseQuickInput('telur 125 gram', all)[0].problem, 'invalid');
   assert.equal(parseQuickInput('telur 250 gram', all)[0].qty, 0.25);
+});
+
+test('keranjang: melebihi stok tercatat terdeteksi, stok tak diketahui tidak ditebak', () => {
+  assert.equal(exceedsStock({ stock: 0 }, 1), true);
+  assert.equal(exceedsStock({ stock: -6 }, 1), true);
+  assert.equal(exceedsStock({ stock: 3 }, 3), false);
+  assert.equal(exceedsStock({ stock: 3 }, 3.5), true);
+  assert.equal(exceedsStock({}, 99), false);
 });

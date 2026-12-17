@@ -45,6 +45,10 @@
   --animate-sway: sway 2170ms 1590ms both;
   --animate-progress: progress 3760ms linear both;
   --animate-dissolve: dissolve 350ms cubic-bezier(0, 0, .2, 1) forwards;
+  /* Login brand panel: the renceng catch one gust of wind, and the text rises in one item at a time. */
+  --animate-breeze: sway 2170ms 300ms both;
+  --animate-enter: enter 600ms cubic-bezier(.2, .8, .2, 1) both;
+  @keyframes enter { from { transform: translateY(14px); opacity: 0; } }
   @keyframes roof-in { from { transform: scaleX(.02); opacity: 0; } }
   @keyframes terpal-in { from { transform: translateY(-26px); opacity: 0; } }
   @keyframes renceng-in { from { clip-path: inset(0 0 calc(100% - 1px) 0); opacity: 0; } to { clip-path: inset(0); } }
@@ -83,3 +87,6 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+/* Pengaturan > Tampilan: the same calm motion on request, and a text size that scales every px-based class. */
+html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-motion='reduce'] *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+html { zoom: var(--text-zoom, 1); }
