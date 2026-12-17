@@ -51,6 +51,6 @@ Figma file "Warung Cerdas": use only the **Hi-Fi Mobile v2 · WarungCerdas** pag
 
 ## Current state
 
-- Mobile layout is done for all screens. Desktop layout (>= 1024 px) is not built yet.
+- Mobile and desktop layouts are built. Desktop gaps are listed in `docs/superpowers/plans/2026-12-17-desktop-layout.md`.
 - Some features wait on backend endpoints that do not exist yet; see `docs/catatan-integrasi-backend.md`.
 - Planned work lives in `docs/superpowers/plans/`.

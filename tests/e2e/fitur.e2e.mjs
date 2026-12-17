@@ -3,8 +3,9 @@ import { chromium } from 'playwright';
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
 const browser = await chromium.launch();
 const results = [], errors = [];
-async function check(no, name, fn, { hash = '/', query = '' } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true });
+const DESKTOP = { width: 1440, height: 900 };
+async function check(no, name, fn, { hash = '/', query = '', viewport } = {}) {
+  const ctx = await browser.newContext(viewport ? { viewport } : { viewport: { width: 390, height: 800 }, hasTouch: true });
   const page = await ctx.newPage(); page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => errors.push(`${no}: ${e.message}`));
   try { await page.goto(`${BASE}/${query}#${hash}`); await fn(page); results.push({ no, name, ok: true }); }
@@ -101,6 +102,28 @@ await check('F18', 'Keluar: logout kembali ke Masuk', async (p) => {
   await p.evaluate(() => { location.hash = '#/pengaturan'; }); await btn(p, 'Keluar').click(); await btn(p, 'Keluar').last().click().catch(() => {});
   await see(p, /Masuk/);
 });
+
+await check('D01', 'Desktop: rail replaces bottom nav, cart panel saves a sale', async (p) => {
+  const rail = p.getByRole('navigation', { name: 'Menu utama' }).filter({ hasText: 'Atur' });
+  await rail.waitFor();
+  if ((await p.getByRole('navigation', { name: 'Menu utama' }).filter({ visible: true }).count()) !== 1) throw new Error('bottom nav still visible');
+  const panel = p.getByRole('complementary', { name: 'Keranjang' });
+  await see(p, 'Air mineral 600ml'); await p.getByRole('button', { name: /^Air mineral 600ml/ }).click();
+  await panel.getByText('2 × Rp 4.000').or(panel.getByText('1 × Rp 4.000')).waitFor();
+  await panel.getByRole('button', { name: 'Simpan transaksi' }).click(); await see(p, /Tersimpan, Rp/);
+}, { viewport: DESKTOP });
+
+await check('D02', 'Desktop: stock list is a table with nearest expiry', async (p) => {
+  const table = p.getByRole('table', { name: 'Saldo stok' });
+  await table.getByRole('columnheader', { name: 'EXP terdekat' }).waitFor();
+  await table.getByRole('row').filter({ hasText: 'Mie instan' }).click(); await see(p, 'Batch');
+}, { hash: '/stok', viewport: DESKTOP });
+
+await check('D03', 'Desktop: weighed item opens a centered dialog', async (p) => {
+  await p.locator('main li button', { hasText: '12 kg' }).click(); await settle(p);
+  const box = await dlg(p).boundingBox();
+  if (Math.round(box.width) !== 440 || box.y < 50) throw new Error(`dialog ${JSON.stringify(box)}`);
+}, { viewport: DESKTOP });
 
 for (const r of results) console.log(`${r.ok ? 'LULUS' : 'GAGAL'} ${r.no} ${r.name}${r.ok ? '' : '  -> ' + r.why}`);
 console.log(`pageerror: ${errors.length}`, errors.join('\n'));
