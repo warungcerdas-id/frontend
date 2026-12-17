@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Awning } from '../../components/ui/Brand.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { OfflineIcon } from '../../components/ui/icons.jsx';
+import { CameraIcon, CartIcon, ClipboardIcon, LockIcon, OfflineIcon } from '../../components/ui/icons.jsx';
 import { useToast } from '../../components/ui/ToastHost.jsx';
 import { USE_MOCK } from '../../services/config.js';
 import { api } from '../../services/index.js';
@@ -16,6 +16,13 @@ const failure = {
   UNAUTHORIZED: 'Username atau kata sandi salah. Periksa lagi, lalu coba masuk.',
   TIMEOUT: 'Server sedang dalam proses pemanasan (cold start) atau sementara sibuk. Silakan tunggu sebentar, lalu coba lagi.',
 };
+
+// Desktop brand panel: what the app does, in the shop's own words.
+const FEATURES = [
+  { icon: CartIcon, title: 'Kasir cepat', text: 'Catat jualan, termasuk barang timbangan.' },
+  { icon: ClipboardIcon, title: 'Stok dan kedaluwarsa', text: 'Tahu barang yang menipis atau hampir lewat EXP.' },
+  { icon: CameraIcon, title: 'Hitung stok dari foto', text: 'AI menghitung barang di rak. Masih beta.' },
+];
 
 /**
  * Login (Figma "Login v4" mobile, "Desktop · Login"). The label says "Username" instead of
@@ -63,18 +70,43 @@ export default function LoginPage({ expired = false, onLoggedIn }) {
 
   return (
     <main className="min-h-dvh bg-canvas lg:grid lg:grid-cols-2">
-      <section className="hidden flex-col justify-center bg-ink px-18 pb-16 text-white lg:flex">
-        <div className="h-[126.5px] w-[114.4px]"><Awning className="origin-top-left scale-[1.1]" /></div>
-        <p className="mt-5 text-[48px]/[65px] font-semibold tracking-[-0.02em]">WarungCerdas</p>
-        <p className="mt-1 text-xl/[27px] text-white/72">Catat jualan dan stok warung, cepat dan rapi.</p>
+      {/* Desktop brand panel: same 440 px column and vertical centre as the form, so both halves mirror. */}
+      <section className="hidden items-center justify-center bg-ink px-12 text-white lg:flex">
+        <div className="w-full max-w-[440px]">
+          <div className="h-[126.5px] w-[114.4px]"><Awning className="origin-top-left scale-[1.1]" /></div>
+          <p className="mt-6 text-[48px]/[56px] font-semibold tracking-[-0.02em]">WarungCerdas</p>
+          <p className="mt-2 text-xl/[28px] text-white/72">Catat jualan dan stok warung, cepat dan rapi.</p>
+          <ul className="mt-10 space-y-4 border-t border-white/12 pt-8">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-3.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/8 text-kunyit"><Icon className="size-5" /></span>
+                <span>
+                  <span className="block text-[15px]/[20px] font-semibold">{title}</span>
+                  <span className="block text-sm/[20px] text-white/60">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      <div className="mx-auto max-w-md px-4 pt-[116px] pb-24 lg:mx-0 lg:flex lg:max-w-none lg:justify-center lg:px-8 lg:pt-[250px]">
-        <form onSubmit={(e) => { e.preventDefault(); signIn(); }} noValidate className="flex w-full flex-col gap-4 lg:max-w-[440px] lg:gap-[18px]">
-          <h1 className="text-[36px]/[49px] font-semibold lg:text-[32px]/[43px] lg:tracking-[-0.02em]">
-            <span className="lg:hidden">WarungCerdas</span><span className="hidden lg:inline">Masuk</span>
-          </h1>
-          <p className="text-base/[22px] text-ink-2">Masuk untuk mulai mencatat.</p>
+      <div className="lg:flex lg:items-center lg:justify-center lg:px-12 lg:py-16">
+        {/* Mobile brand header: gives the screen the shop's identity instead of a bare form. */}
+        <header className="bg-ink px-6 pt-[max(3.5rem,env(safe-area-inset-top))] pb-14 text-white lg:hidden">
+          <div className="mx-auto max-w-md">
+            <div className="h-[69px] w-[62.4px]"><Awning className="origin-top-left scale-[0.6]" /></div>
+            <p className="mt-4 text-[30px]/[36px] font-semibold tracking-[-0.02em]">WarungCerdas</p>
+            <p className="mt-1 text-[15px]/[21px] text-white/72">Catat jualan dan stok warung, cepat dan rapi.</p>
+          </div>
+        </header>
+
+        <div className="relative mx-auto -mt-8 max-w-md px-4 pb-10 lg:mt-0 lg:w-[440px] lg:max-w-none lg:px-0 lg:pb-0">
+        <form onSubmit={(e) => { e.preventDefault(); signIn(); }} noValidate
+          className="flex flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-float lg:gap-[18px] lg:bg-transparent lg:p-0 lg:shadow-none">
+          <div>
+            <h1 className="text-[24px]/[30px] font-semibold tracking-[-0.02em] lg:text-[32px]/[43px]">Masuk</h1>
+            <p className="mt-1 text-base/[22px] text-ink-2">Masuk untuk mulai mencatat.</p>
+          </div>
           {expired && !error && <p role="status" className="rounded-xl bg-warn-bg p-3 text-[13px] text-warn">Masuk dulu untuk membuka halaman itu. Keranjang Anda tetap aman.</p>}
           {error && <p role="alert" className="rounded-xl bg-danger-bg p-3 text-[13px] text-danger">{error.text}</p>}
 
@@ -96,10 +128,12 @@ export default function LoginPage({ expired = false, onLoggedIn }) {
           </label>
           <Button type="submit" busy={busy} busyLabel="Masuk..." className="min-h-13!">Masuk</Button>
           {slow && <p role="status" className="text-center text-[13px] text-ink-2">Server sedang bangun. Bisa sampai 1 menit, mohon tunggu.</p>}
-          {USE_MOCK && (
-            <p className="text-center text-xs text-ink-3">Mode data simulasi: isi username apa saja dan kata sandi password123.</p>
-          )}
         </form>
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-[13px] text-ink-2"><LockIcon className="size-4" />Data toko hanya terbuka setelah masuk.</p>
+        {USE_MOCK && (
+          <p className="mt-2 text-center text-xs text-ink-3">Mode data simulasi: isi username apa saja dan kata sandi password123.</p>
+        )}
+        </div>
       </div>
     </main>
   );
