@@ -5,7 +5,7 @@ import { moneyInput, parseMoney, parseQty } from '../src/lib/parse.js';
 import { matchRoute, parseLocation, withQuery } from '../src/app/routing.js';
 import { chipText, countFilters, filterRows, stockRows } from '../src/features/stok/lib/status.js';
 import { parseCsv, parseDate, parseNumber, readSalesCsv } from '../src/features/dasbor/lib/csv.js';
-import { byCategory, filterSales, perDay, periodRange } from '../src/features/dasbor/lib/insight.js';
+import { byCategory, filterSales, perDay, periodRange, stockoutForecast } from '../src/features/dasbor/lib/insight.js';
 import { validateSettings } from '../src/services/settings.js';
 import { findProduct, KNOWN_SKUS, matchProduct, validateImage } from '../src/services/scanService.js';
 
@@ -169,4 +169,23 @@ test('pengaturan tampilan: ukuran teks dan kurangi animasi dipasang ke halaman',
   applyDisplay({ textSize: 'm', reduceMotion: false }, root);
   assert.equal(props['--text-zoom'], '1');
   assert.equal(root.dataset.motion, undefined);
+});
+
+test('dasbor: perkiraan stok habis dari rata-rata 14 hari, paling cepat dulu', () => {
+  const today = '2026-12-17';
+  const rows = [
+    { date: '2026-12-17', productId: 1, qty: 14 },  // 1 per day
+    { date: '2026-12-10', productId: 2, qty: 28 },  // 2 per day
+    { date: '2026-11-01', productId: 3, qty: 99 },  // outside the window
+  ];
+  const products = [
+    { id: 1, name: 'Gula', unit: 'kg', stock: 3 },
+    { id: 2, name: 'Telur', unit: 'kg', stock: 3 },
+    { id: 3, name: 'Kopi', unit: 'sachet', stock: 10 },
+    { id: 4, name: 'Habis', unit: 'pcs', stock: 0 },
+  ];
+  const out = stockoutForecast(rows, products, today);
+  assert.deepEqual(out.map((f) => f.name), ['Telur', 'Gula']);
+  assert.equal(out[0].daysLeft, 1.5);
+  assert.equal(out[1].perDay, 1);
 });

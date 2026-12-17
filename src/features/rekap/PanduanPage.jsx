@@ -17,7 +17,7 @@ const SECTIONS = [
       ['Barang timbangan', 'Untuk barang per kilo atau per liter, ketuk barangnya lalu pilih berat yang sering dipakai atau ketik sendiri, misalnya 0,5 atau 2,5. Tekan Masukkan keranjang.'],
       ['Mengubah jumlah atau menghapus barang', 'Di keranjang, pakai tombol + dan − di tiap barang. Kurangi sampai nol untuk mengeluarkan barang dari keranjang.'],
       ['Ketik cepat', 'Di kolom cari, ketik beberapa barang sekaligus, misalnya “telur 2 kg, kopi 3”. Barang yang terbaca bisa langsung dimasukkan ke keranjang. Barang yang tidak dikenal diberi tanda.'],
-      ['Stok kurang saat menyimpan', 'Kalau stok tercatat lebih sedikit dari yang dijual, aplikasi bertanya dulu. Pilih Batal, ubah jumlah, atau Lanjutkan, catat koreksi bila barangnya memang ada di rak tapi belum dicatat.'],
+      ['Stok habis atau kurang', 'Kalau barang yang stoknya habis atau kurang diketuk, aplikasi langsung bertanya. Pilih Batal, jangan dijual, atau Barangnya ada, tetap jual bila barangnya memang ada di rak tapi belum dicatat. Saat menyimpan, selisihnya dicatat sebagai koreksi. Setelah itu catat lewat Stok masuk supaya angkanya benar lagi.'],
     ],
   },
   {
@@ -39,7 +39,7 @@ const SECTIONS = [
   {
     title: 'AI foto (beta)',
     topics: [
-      ['Hitung barang dari foto', 'Buka tab AI, tekan Ambil atau pilih foto. Foto barang dengan label menghadap kamera dan cahaya terang. Jumlah tiap barang muncul dalam beberapa detik.'],
+      ['Hitung barang dari foto', 'Buka tab AI, tekan Ambil foto untuk memotret langsung, atau Pilih dari galeri untuk foto yang sudah ada. Foto barang dengan label menghadap kamera dan cahaya terang. Jumlah tiap barang muncul dalam beberapa detik.'],
       ['Barang yang dikenali', 'Saat ini AI baru mengenali 8 barang kemasan, misalnya Aqua 600ml, Indomie Mi Goreng, dan Teh Pucuk Harum. Daftar lengkapnya ada di tab AI. Hasilnya selalu saran: periksa dulu sebelum dicatat.'],
       ['Menghubungkan hasil ke produk', 'Kalau barang hasil foto bertanda Hubungkan, ketuk lalu pilih produk yang sama di katalog. Pilihan ini diingat untuk foto berikutnya.'],
       ['Memakai hasil foto', 'Ketuk barang untuk mencatatnya sebagai stok masuk, atau tekan Masukkan ke keranjang bila barangnya terjual. Jumlahnya masih bisa diubah sebelum disimpan.'],

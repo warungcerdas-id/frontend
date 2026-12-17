@@ -1,5 +1,7 @@
 import Button from '../../../components/ui/Button.jsx';
 import { SearchIcon } from '../../../components/ui/icons.jsx';
+
+export { CategoryChips } from '../../../components/ui/Bits.jsx';
 import { num, qtyText, rupiah } from '../lib/format.js';
 
 export function SearchBar({ value, onChange }) {
@@ -13,22 +15,11 @@ export function SearchBar({ value, onChange }) {
   );
 }
 
-export function CategoryChips({ chips, active, onSelect }) {
-  return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-      {chips.map(({ id, label, count }) => (
-        <button key={id} type="button" aria-pressed={active === id} onClick={() => onSelect(id)}
-          className={`min-h-10 shrink-0 rounded-full px-4 text-[13px] font-semibold ${active === id ? 'bg-ink text-white' : 'border border-hairline bg-surface'}`}>
-          {label}{count !== undefined && <span className="ml-1.5 font-medium opacity-60">{count}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function Status({ product }) {
   const tag = 'self-start rounded px-1.5 py-0.5 text-xs font-medium';
   const stock = `${num(product.stock)} ${product.unit}`;
+  // Recorded stock is used up. Selling is still possible (contract: saved as a correction), so say it plainly.
+  if (product.stock <= 0) return <span className={`${tag} bg-danger-bg text-danger`}>{product.stock < 0 ? `Stok tercatat ${stock}, perlu dicek` : 'Stok habis'}</span>;
   if (product.isExpired) return <span className={`${tag} bg-danger-bg text-danger`}>Kedaluwarsa</span>;
   if (product.nearExpiry) return <span className={`${tag} bg-warn-bg text-warn`}>Hampir kedaluwarsa</span>;
   if (product.stock <= product.lowStockThreshold) return <span className={`${tag} bg-warn-bg text-warn`}>Sisa {stock} · menipis</span>;
