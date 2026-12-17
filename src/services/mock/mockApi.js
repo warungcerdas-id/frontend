@@ -1,11 +1,13 @@
 // Tiruan backend dengan bentuk yang sama seperti service API.
 // Skenario (?mock=...): fail, timeout, offline, loadfail, empty, aifail, scanfail, scanempty.
 import { dayOf, todayIso } from '../../lib/dates.js';
+import { getToken } from '../auth.js';
 import { ApiError } from '../errors.js';
 import { mockProducts } from './products.js';
 import { createStore } from './store.js';
 
 const round = (n) => Math.round(n * 100) / 100;
+export const MOCK_TOKEN = 'mock-token';
 
 export function createMockApi({ scenario = null, delay = 500, seed = mockProducts } = {}) {
   const store = createStore({ seed, empty: scenario === 'empty' });
@@ -46,9 +48,13 @@ export function createMockApi({ scenario = null, delay = 500, seed = mockProduct
       async login(username, password) {
         await wait();
         if (!username || password !== 'password123') throw new ApiError('UNAUTHORIZED');
-        return { token: 'mock-token', user: { id: 1, name: 'Pak Dede', username } };
+        return { token: MOCK_TOKEN, user: { id: 1, name: 'Pak Dede', username } };
       },
-      async me() { return { id: 1, name: 'Pak Dede', username: 'pakdede' }; },
+      // Same rule as the backend: no valid token, no data. The app then shows the login screen.
+      async me() {
+        if (getToken() !== MOCK_TOKEN) throw new ApiError('UNAUTHORIZED');
+        return { id: 1, name: 'Pak Dede', username: 'pakdede' };
+      },
     },
 
     products: {
