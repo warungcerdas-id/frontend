@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createHttp } from '../src/services/http.js';
 import { createApiTransactionService } from '../src/services/transactionService.js';
 import { createApiProductService } from '../src/services/productService.js';
+import { createApiAuthService } from '../src/services/authService.js';
+import { ApiError } from '../src/services/errors.js';
 import { createMockApi } from '../src/services/mock/mockApi.js';
 import { createCheckout } from '../src/features/kasir/lib/checkout.js';
 import { addQty } from '../src/features/kasir/lib/cart.js';
@@ -193,4 +195,22 @@ test('401 saat login tidak memicu logout otomatis; 401 lain memicu', async () =>
   await assert.rejects(http.get('/products'), { code: 'UNAUTHORIZED' });
   assert.deepEqual(events, ['wc:unauthorized']);
   delete globalThis.dispatchEvent;
+});
+
+test('wake: retries /health once after a timeout (Render cold start measured at ~38 s)', async () => {
+  const calls = [];
+  const fakeHttp = (failures) => ({
+    get: async (url, config) => {
+      calls.push({ url, timeout: config.timeout });
+      if (calls.length <= failures) throw new ApiError('TIMEOUT');
+      return { data: { success: true } };
+    },
+  });
+  await createApiAuthService(fakeHttp(1)).wake();
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((c) => c.url === '/health' && c.timeout === 30000));
+
+  calls.length = 0;
+  await assert.rejects(createApiAuthService(fakeHttp(5)).wake(), { code: 'TIMEOUT' });
+  assert.equal(calls.length, 2);
 });

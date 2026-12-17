@@ -49,7 +49,7 @@ Open http://localhost:5173. With `VITE_USE_MOCK=true` the app runs on simulated 
 | `VITE_API_BASE_URL` | Backend base URL. Local: `http://localhost:5000/api/v1`. Production: `https://warungcerdas-backend.onrender.com/api/v1` |
 | `VITE_AI_BASE_URL` | Photo detection service (Hugging Face Space) |
 
-The backend on Render sleeps when idle. On startup the app wakes it through `/health`, which can take up to 30 seconds.
+The backend on Render sleeps when idle. On startup the app wakes it through `/health` (30 s per attempt, retried once; a cold start was measured at about 38 s).
 
 ## Scripts
 

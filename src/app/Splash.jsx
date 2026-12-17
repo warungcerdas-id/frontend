@@ -14,7 +14,7 @@ export default function Splash({ slow = false }) {
       </div>
       <div className="absolute inset-x-10 bottom-16 mx-auto max-w-xs" role="status" aria-label="Memuat aplikasi">
         <div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full w-2/5 animate-slide rounded-full bg-kunyit" /></div>
-        {slow && <p className="mt-3 text-center text-xs text-white/70">Server sedang bangun. Bisa sampai 30 detik, mohon tunggu.</p>}
+        {slow && <p className="mt-3 text-center text-xs text-white/70">Server sedang bangun. Bisa sampai 1 menit, mohon tunggu.</p>}
       </div>
     </main>
   );
