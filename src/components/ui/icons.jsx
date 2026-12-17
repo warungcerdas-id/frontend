@@ -21,4 +21,5 @@ export const ChevronRightIcon = make('M9 5l7 7-7 7');
 export const ChevronDownIcon = make('M6 9l6 6 6-6');
 export const SlidersIcon = make('M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4');
 export const CloseIcon = make('M6 6l12 12M18 6L6 18');
+export const LockIcon = make('M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3');
 export const CameraIcon = make('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z');
