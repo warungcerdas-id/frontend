@@ -4,6 +4,7 @@ import { takeFlash } from '../../app/flash.js';
 import { OfflineIcon, SearchIcon, CheckIcon } from '../../components/ui/icons.jsx';
 import { Chips, ListGroup, ListSkeleton, Message, Row, StatusChip } from '../../components/ui/Bits.jsx';
 import { darkAction, TabHeader, TabPage } from '../../components/ui/Page.jsx';
+import Table from '../../components/ui/Table.jsx';
 import { useToast } from '../../components/ui/ToastHost.jsx';
 import { rupiah } from '../../lib/format.js';
 import { useLoad } from '../../lib/useLoad.js';
@@ -47,13 +48,25 @@ export default function ProdukPage() {
   else if (!visible.length) content = <Message title="Belum ada favorit" text="Pilih Semua untuk melihat seluruh produk." actionLabel="Lihat semua" onAction={() => setChip('semua')} />;
   else {
     content = (
-      <ListGroup label="Daftar produk">
-        {visible.map((p) => (
-          <Row key={p.id} title={p.name} sub={`${rupiah(p.price)} /${p.unit}, ${p.category}`}
-            chip={flash?.highlightId === p.id ? <StatusChip tone="ok">Baru</StatusChip> : null}
-            onClick={() => navigate(`/produk/${p.id}`)} />
-        ))}
-      </ListGroup>
+      <>
+        <div className="lg:hidden">
+          <ListGroup label="Daftar produk">
+            {visible.map((p) => (
+              <Row key={p.id} title={p.name} sub={`${rupiah(p.price)} /${p.unit}, ${p.category}`}
+                chip={flash?.highlightId === p.id ? <StatusChip tone="ok">Baru</StatusChip> : null}
+                onClick={() => navigate(`/produk/${p.id}`)} />
+            ))}
+          </ListGroup>
+        </div>
+        <Table label="Daftar produk" rows={visible} rowKey={(p) => p.id} onRowClick={(p) => navigate(`/produk/${p.id}`)}
+          columns={[
+            { id: 'name', label: 'Nama', render: (p) => <span className="flex items-center gap-2">{p.name}{flash?.highlightId === p.id && <StatusChip tone="ok">Baru</StatusChip>}</span> },
+            { id: 'category', label: 'Kategori', render: (p) => p.category },
+            { id: 'unit', label: 'Satuan', render: (p) => p.unit },
+            { id: 'price', label: 'Harga jual', align: 'right', render: (p) => rupiah(p.price) },
+            { id: 'fav', label: 'Favorit', render: (p) => (p.isFavorite ? 'Ya' : '-') },
+          ]} />
+      </>
     );
   }
 

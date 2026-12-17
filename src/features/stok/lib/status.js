@@ -17,7 +17,9 @@ export function stockRows(products, batches) {
     const unrecorded = qty('unrecorded');
     const flags = { expired: expired > 0, near: near > 0, low: product.stock <= product.lowStockThreshold, unrecorded: unrecorded > 0 };
     const primary = flags.expired ? 'expired' : flags.near ? 'near' : flags.low ? 'low' : flags.unrecorded ? 'unrecorded' : 'safe';
-    return { product, expired, near, unrecorded, flags, primary };
+    // Earliest expiry among batches with stock left; shown in the desktop table.
+    const nearestExp = mine.filter((b) => b.remaining > 0 && b.expiredDate).map((b) => b.expiredDate).sort()[0] ?? null;
+    return { product, expired, near, unrecorded, flags, primary, nearestExp };
   });
 }
 

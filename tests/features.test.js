@@ -69,6 +69,13 @@ test('status stok: urutan kedaluwarsa > hampir > menipis > belum dicatat > aman'
   assert.equal(chipText(mixed), '4 belum dicatat');
 });
 
+test('stock rows: nearest expiry date comes from batches that still have stock', () => {
+  const b = (remaining, expiredDate) => ({ productId: 'a', remaining, expStatus: 'safe', expiredDate });
+  const [row] = stockRows([product('a', 'Mie', 10)], [b(0, '2026-01-01'), b(4, '2027-03-12'), b(6, '2026-12-20'), b(2, null)]);
+  assert.equal(row.nearestExp, '2026-12-20');
+  assert.equal(stockRows([product('z', 'Telur', 3)], [])[0].nearestExp, null);
+});
+
 test('Tanya: mengenali tiga pertanyaan, menolak yang lain', () => {
   assert.equal(detectIntent('Stok apa yang menipis?'), 'low_stock');
   assert.equal(detectIntent('Hari ini laku berapa?'), 'sales_today');
