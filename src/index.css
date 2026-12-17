@@ -12,6 +12,7 @@
   --color-hairline: #DFE3DE;
   --color-line: #BFC6C0;
   --color-daun: #0F7A4A;
+  --color-daun-tint: #E3F3EA;
   --color-kunyit: #FFC21A;
   --color-kunyit-press: #EEB210;
   --color-warn-bg: #FFEFD2;
@@ -28,6 +29,8 @@
   --animate-pop: pop 200ms cubic-bezier(.2, .8, .2, 1);
   @keyframes sheet-up { from { transform: translateY(100%); } }
   @keyframes pop { from { transform: scale(.96); opacity: 0; } }
+  --animate-panel: panel-in 220ms cubic-bezier(.2, .8, .2, 1);
+  @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
   @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
   @keyframes shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
 }
