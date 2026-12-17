@@ -51,7 +51,7 @@ Skenario 8 dan 25 sampai 29 berjalan lewat Axios ke **server tiruan yang meniru 
 | Jual melebihi stok tercatat | | | | |
 | Simpan saat sinyal putus, lalu coba lagi | | | | |
 
-## Layar lain (Produk, Stok, Rekap, Dasbor, Asisten, Pengaturan, Panduan)
+## Layar lain (Produk, Stok, Rekap, Dasbor, AI scan foto, Pengaturan, Panduan)
 Semua diuji di mode data simulasi, Chromium, lebar 390 px. Belum ada yang diuji ke backend asli, Vite, HP sungguhan, Space AI asli, maupun Pak Dede.
 
 | No | Skenario | Hasil | Status |
@@ -68,11 +68,11 @@ Semua diuji di mode data simulasi, Chromium, lebar 390 px. Belum ada yang diuji 
 | F10 | Rekap gagal dimuat | Pesan + Muat ulang | Lulus (tiruan) |
 | F11 | Riwayat transaksi, detail | Rincian + stok yang berubah | Lulus (tiruan) |
 | F12 | Pengaturan: nilai salah/benar | Ditolak / tersimpan (lokal) | Lulus |
-| F13 | Asisten: Catat cepat ke keranjang | Barang masuk keranjang Kasir | Lulus (tiruan) |
-| F14 | Asisten: Tanya stok menipis | Jawaban dari data stok | Lulus (tiruan) |
+| F13 | AI: foto dihitung, SKU dihubungkan, Stok masuk terisi | Stok masuk terbuka dengan produk dan jumlah dari foto | Lulus (AI tiruan) |
+| F14 | AI: foto gagal dan foto kosong | Coba foto lagi / Catat manual, pesan tidak terdeteksi | Lulus (AI tiruan) |
 | F15 | Dasbor: CSV salah format | Ditolak dengan pesan | Lulus |
 | F16 | Scan foto gagal | Jalur isi manual tersedia | Lulus (AI tiruan) |
 | F17 | Tombol kembali browser | Mengikuti rute | Lulus |
 | F18 | Keluar | Kembali ke Masuk | Lulus |
 
-Jalankan: `npm run test:e2e` (butuh `BASE_URL`). Unit test: 33 lulus.
+Jalankan: `npm run test:e2e` (butuh `BASE_URL`). Unit test: 36 lulus.

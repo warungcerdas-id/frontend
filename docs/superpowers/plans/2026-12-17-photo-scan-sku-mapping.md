@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Low priority. AI work was put on hold on 15 Dec 2026; the scan feature ships as **beta**. Do this plan only after the desktop layout and live backend plans, and confirm with the team first.
+**Status:** In progress on `feature/ai-photo-scan` (17 Dec 2026). The center AI tab is now the photo scan page (`src/features/scan/ScanPage.jsx`); the old rule-based Asisten page was removed. Task 0 decisions are still open.
 
 **Goal:** Make photo stock counting match detected items to the right products reliably, and be honest in the UI about what it can do.
 
@@ -29,22 +29,22 @@
 
 **Files:** Modify `src/services/scanService.js`, `src/services/settings.js`. Test in `tests/services.test.js`.
 
-- [ ] Write failing tests: a saved link `sku -> product_id` wins over name matching; a link to a deleted product is ignored.
-- [ ] Store links in local storage via `settings.js` (same pattern as existing settings).
-- [ ] When the user manually picks a product for an unmatched detection in `ScanSheet`, save the link.
+- [x] Write failing tests: a saved link `sku -> product_id` wins over name matching; a link to a deleted product is ignored.
+- [x] Store links in local storage via `settings.js` (same pattern as existing settings).
+- [x] Save the link when the owner picks a product for a detection. Done on the AI tab (`ScanPage`); `ScanSheet` (Stok masuk, Cek stok) reads the links and points to the AI tab for unlinked items.
 - [ ] Commit: `feat(scan): remember product chosen for each detected sku`
 
 ### Task 2: Honest UI
 
 **Files:** `src/features/scan/ScanSheet.jsx`.
 
-- [ ] Show a "Beta" tag and one line listing that only 8 products are recognized.
-- [ ] Show `annotated_image_base64` so the user sees what was counted.
-- [ ] The user always confirms amounts before stock is written. Nothing is saved automatically.
+- [x] Show a "Beta" tag and one line listing that only 8 products are recognized.
+- [x] Show `annotated_image_base64` so the user sees what was counted.
+- [x] The user always confirms amounts before stock is written. Nothing is saved automatically (the AI tab opens Stok masuk prefilled).
 - [ ] Commit: `feat(scan): show beta notice and detection preview`
 
 ### Task 3: Verify
 
-- [ ] Mock scenarios: `?mock=scanfail`, `?mock=scanempty`, normal.
+- [x] Mock scenarios: `?mock=scanfail`, `?mock=scanempty`, normal (e2e F13, F14, F16).
 - [ ] Live: one real photo with 2-3 of the 8 products, including a cold Space (503 then success).
 - [ ] `npm test`, `npm run build` pass. PR `feat(scan): reliable sku matching`.

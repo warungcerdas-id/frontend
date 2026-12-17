@@ -25,7 +25,7 @@ WarungCerdas frontend: a mobile-first web app for a small Indonesian grocery sho
 |---|---|
 | `src/app/` | App shell, router, bottom nav, splash |
 | `src/components/ui/` | Shared UI components |
-| `src/features/<module>/` | One folder per screen group: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `asisten`, `auth` |
+| `src/features/<module>/` | One folder per screen group: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `auth` |
 | `src/lib/` | Formatting, dates, parsing helpers |
 | `src/services/` | HTTP client, backend contract adapters, mock data |
 | `tests/` | Unit tests and `tests/e2e/` |

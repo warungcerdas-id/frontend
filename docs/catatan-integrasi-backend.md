@@ -34,6 +34,8 @@ Endpoint yang dipakai: products (list/get/create/patch/delete/suggest-meta), bat
 4. **Pengaturan** (hari "hampir kedaluwarsa", batas stok menipis) disimpan di browser saja.
 5. **Idempotensi** `POST /products` dan `POST /batches` tidak ada. Frontend memeriksa hasil (cek daftar/stok) sebelum mengirim ulang setelah timeout.
 
-**Scan foto:** frontend memanggil Space AI langsung (`VITE_AI_BASE_URL`, instance Axios terpisah, JWT tidak ikut terkirim), sesuai kontrak tim DS. Ini berbeda dari aturan awal "frontend tidak memanggil AI langsung"; mohon dikonfirmasi. Hasil dicocokkan ke katalog lewat nama. Bila nama tidak cocok atau ambigu, pengguna memilih sendiri. Space tidur setelah 48 jam, jadi foto pertama bisa 20-30 detik (frontend mencoba ulang 3 kali).
+**Scan foto:** frontend memanggil Space AI langsung (`VITE_AI_BASE_URL`, instance Axios terpisah, JWT tidak ikut terkirim), sesuai kontrak tim DS. Ini berbeda dari aturan awal "frontend tidak memanggil AI langsung"; mohon dikonfirmasi. Hasil dicocokkan ke katalog lewat tautan SKU yang dipilih pemilik di tab AI (disimpan di perangkat, karena produk di backend belum punya field SKU), lalu lewat nama. Bila belum terhubung atau nama ambigu, pengguna menghubungkannya sendiri. Space tidur setelah 48 jam, jadi foto pertama bisa 20-30 detik (frontend mencoba ulang 3 kali).
 
-**Asisten:** "Catat cepat" memakai pembaca teks berbasis aturan, "Tanya" menjawab dari data rekap/stok lewat kata kunci. Keduanya bukan model AI, jadi tidak diberi label AI.
+**Tab AI:** sejak 17 Des 2026 tab tengah adalah "Hitung dari foto" (deteksi SKU dari foto, beta). Halaman Asisten lama ("Catat cepat" dan "Tanya", berbasis aturan teks, bukan AI) dihapus karena tim AI tidak membuat model teks. Kasir tetap punya input cepat (`telur 2 kg, kopi 3`).
+
+**Pertanyaan untuk backend:** bisakah produk diberi field `sku` (nilai dari kontrak AI, misalnya `aqua_botol_600ml`)? Kalau bisa, tautan SKU pindah dari perangkat ke server dan berlaku di semua HP.
