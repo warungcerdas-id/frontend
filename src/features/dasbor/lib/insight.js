@@ -36,3 +36,28 @@ export function perDay(rows, from, to) {
   for (let d = from; d <= to; d = addDays(d, 1)) days.push({ date: d, total: sums.get(d) ?? 0 });
   return days;
 }
+
+export const FORECAST_DAYS = 14;
+
+/**
+ * Rough days-until-empty per product: stock / average sold per day over the last FORECAST_DAYS days.
+ * Plain arithmetic on the shop's own sales, not AI. Rows need productId and qty.
+ * Only products that sold in the window and still have stock; soonest first.
+ */
+export function stockoutForecast(rows, products, today, { days = FORECAST_DAYS, limit = 5 } = {}) {
+  const from = addDays(today, -(days - 1));
+  const sold = new Map();
+  for (const r of rows) {
+    if (r.productId == null || r.date < from || r.date > today) continue;
+    const id = String(r.productId);
+    sold.set(id, (sold.get(id) ?? 0) + r.qty);
+  }
+  return products
+    .filter((p) => sold.get(String(p.id)) > 0 && p.stock > 0)
+    .map((p) => {
+      const perDay = sold.get(String(p.id)) / days;
+      return { id: p.id, name: p.name, unit: p.unit, stock: p.stock, perDay, daysLeft: p.stock / perDay };
+    })
+    .sort((a, b) => a.daysLeft - b.daysLeft)
+    .slice(0, limit);
+}

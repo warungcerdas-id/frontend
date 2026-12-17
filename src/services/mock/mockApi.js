@@ -1,11 +1,13 @@
 // Tiruan backend dengan bentuk yang sama seperti service API.
 // Skenario (?mock=...): fail, timeout, offline, loadfail, empty, aifail, scanfail, scanempty.
 import { dayOf, todayIso } from '../../lib/dates.js';
+import { getToken } from '../auth.js';
 import { ApiError } from '../errors.js';
 import { mockProducts } from './products.js';
 import { createStore } from './store.js';
 
 const round = (n) => Math.round(n * 100) / 100;
+export const MOCK_TOKEN = 'mock-token';
 
 export function createMockApi({ scenario = null, delay = 500, seed = mockProducts } = {}) {
   const store = createStore({ seed, empty: scenario === 'empty' });
@@ -46,9 +48,13 @@ export function createMockApi({ scenario = null, delay = 500, seed = mockProduct
       async login(username, password) {
         await wait();
         if (!username || password !== 'password123') throw new ApiError('UNAUTHORIZED');
-        return { token: 'mock-token', user: { id: 1, name: 'Pak Dede', username } };
+        return { token: MOCK_TOKEN, user: { id: 1, name: 'Pak Dede', username } };
       },
-      async me() { return { id: 1, name: 'Pak Dede', username: 'pakdede' }; },
+      // Same rule as the backend: no valid token, no data. The app then shows the login screen.
+      async me() {
+        if (getToken() !== MOCK_TOKEN) throw new ApiError('UNAUTHORIZED');
+        return { id: 1, name: 'Pak Dede', username: 'pakdede' };
+      },
     },
 
     products: {
@@ -127,7 +133,9 @@ export function createMockApi({ scenario = null, delay = 500, seed = mockProduct
         if (scenario === 'scanempty') return { total: 0, items: [], image: null };
         return {
           total: 4,
-          items: [{ sku: 'aqua', name: 'Air mineral 600ml', amount: 3 }, { sku: 'mie', name: 'Mie instan', amount: 1 }],
+          // Real SKUs and display names from the AI contract. They do not match the mock catalog by name,
+          // so the owner links them once on the AI tab, as with the real shop catalog.
+          items: [{ sku: 'aqua_botol_600ml', name: 'Aqua Botol 600ml', amount: 3 }, { sku: 'indomie_mi_goreng_85g', name: 'Indomie Mi Goreng 85g', amount: 1 }],
           image: null,
         };
       },

@@ -11,7 +11,9 @@ const results = [];
 const errors = [];
 
 async function check(no, name, fn, { url = BASE, query = '', width = 390 } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: width < 500 });
+  const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: width < 500, reducedMotion: 'reduce' });
+  // Mock mode needs a session like the real app; the API-mode tests sign in themselves.
+  if (url === BASE) await context.addInitScript(() => { if (!sessionStorage.getItem('e2e-started')) { sessionStorage.setItem('e2e-started', '1'); localStorage.setItem('wc_token', 'mock-token'); } });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => errors.push(`${no}: ${e.message}`));
@@ -39,6 +41,8 @@ const weigh = async (page, name, digits) => {
   for (const d of digits) await dialog(page).getByRole('button', { name: d, exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Masukkan keranjang' }).click();
 };
+// Going past recorded stock asks right away; the owner confirms the goods are on the shelf.
+const confirmOver = (page) => dialog(page).getByRole('button', { name: 'Barangnya ada, tetap jual' }).click();
 
 await check(1, 'Produk tampil', async (page) => {
   await tile(page, 'Air mineral').waitFor();
@@ -109,6 +113,8 @@ await check(9, 'Keranjang kosong', async (page) => {
 });
 await check(10, 'Melebihi stok', async (page) => {
   await weigh(page, 'Terigu', '5');
+  await see(page, 'Stok Terigu tinggal 4 kg');
+  await confirmOver(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await see(page, 'Stok Terigu kurang');
   await see(page, /Tercatat 4 kg, di keranjang 5 kg/);
@@ -116,6 +122,7 @@ await check(10, 'Melebihi stok', async (page) => {
 });
 await check(11, 'Batal, ubah jumlah', async (page) => {
   await weigh(page, 'Terigu', '5');
+  await confirmOver(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Batal, ubah jumlah' }).click();
   await dialog(page).getByRole('heading', { name: 'Keranjang' }).waitFor();
@@ -124,10 +131,11 @@ await check(11, 'Batal, ubah jumlah', async (page) => {
 });
 await check(12, 'Catat koreksi', async (page) => {
   await weigh(page, 'Terigu', '5');
+  await confirmOver(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Lanjutkan, catat koreksi' }).click();
   await see(page, 'Selisih stok dicatat sebagai koreksi.');
-  await see(page, 'Sisa -1 kg · menipis');
+  await see(page, 'Stok tercatat -1 kg, perlu dicek');
   return 'Tersimpan, koreksi dicatat (data tiruan), stok -1 kg seperti backend';
 });
 await check(13, 'Simpan berhasil', async (page) => {
@@ -168,9 +176,10 @@ for (const width of [360, 768, 1280]) {
     await tile(page, 'Kopi').click();
     const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     assert.ok(await noScroll());
-    await openCart(page);
+    // From 1024 px the cart is a fixed side panel instead of a sheet (Figma D7).
+    const cart = width >= 1024 ? page.getByRole('complementary', { name: 'Keranjang' }) : (await openCart(page), dialog(page));
     assert.ok(await noScroll());
-    assert.ok(await dialog(page).getByRole('button', { name: 'Simpan transaksi' }).isVisible());
+    assert.ok(await cart.getByRole('button', { name: 'Simpan transaksi' }).isVisible());
     return `Tanpa geser horizontal, tombol Simpan terlihat (${width}px, Chromium)`;
   }, { width });
 }
@@ -274,6 +283,7 @@ if (API_APP) {
   await check(26, 'Stok kurang: 409 lalu koreksi', async (page) => {
     await login(page);
     for (let i = 0; i < 3; i += 1) await tile(page, 'Barang D').click();
+    await confirmOver(page);
     await save(page);
     await see(page, 'Stok Barang D kurang');
     await see(page, /Tercatat 2 pcs, di keranjang 3 pcs/);
