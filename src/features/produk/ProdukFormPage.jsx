@@ -5,7 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 import { Message, PickerSheet, ListSkeleton } from '../../components/ui/Bits.jsx';
 import { Notice, PickerField, TextField, Toggle } from '../../components/ui/Form.jsx';
 import { AlertIcon } from '../../components/ui/icons.jsx';
-import { BottomBar, SubHeader, SubPage } from '../../components/ui/Page.jsx';
+import { DetailShell } from '../../components/ui/SidePanel.jsx';
 import Sheet from '../../components/ui/Sheet.jsx';
 import { useToast } from '../../components/ui/ToastHost.jsx';
 import { rupiah } from '../../lib/format.js';
@@ -20,24 +20,36 @@ const options = (list) => list.map((value) => ({ value, label: value }));
 const priceText = (n) => (n || n === 0 ? moneyInput(String(n)) : '');
 
 export default function ProdukFormPage({ params, query }) {
-  const editing = Boolean(params.id);
-  const load = useLoad(() => (editing ? api.products.get(params.id) : Promise.resolve(null)), [params.id]);
-
-  if (editing && load.status === 'loading') return <SubPage><SubHeader title="Edit produk" back="/produk" /><ListSkeleton rows={5} label="Memuat produk" /></SubPage>;
-  if (editing && load.status === 'error') {
-    return (
-      <SubPage>
-        <SubHeader title="Edit produk" back="/produk" />
-        {load.error?.code === 'NOT_FOUND'
-          ? <Message title="Produk tidak ditemukan" text="Mungkin sudah dihapus dari katalog." actionLabel="Kembali ke Produk" onAction={() => navigate('/produk')} />
-          : <Message title="Produk belum bisa dimuat" text={errorText(load.error)} actionLabel="Muat ulang" onAction={load.reload} />}
-      </SubPage>
-    );
-  }
-  return <ProductForm product={load.data} initialName={query.nama ?? ''} />;
+  return <ProductLoader id={params.id} initialName={query.nama ?? ''} />;
 }
 
-function ProductForm({ product, initialName }) {
+/** Desktop: add (id = 'baru') or edit a product in the 440 px side panel next to the table. */
+export function ProdukFormPanel({ id, initialName = '', onClose, onDone }) {
+  return <ProductLoader key={id} id={id === 'baru' ? undefined : id} initialName={initialName} panel onClose={onClose} onDone={onDone} />;
+}
+
+// Page mode: hand the result to the list through a flash message, then go back to it.
+const backToList = (flash) => { setFlash(flash); navigate('/produk', { replace: true }); };
+
+function ProductLoader({ id, initialName, panel = false, onClose, onDone = backToList }) {
+  const editing = Boolean(id);
+  const load = useLoad(() => (editing ? api.products.get(id) : Promise.resolve(null)), [id]);
+  const shell = { panel, back: '/produk', onClose };
+
+  if (editing && load.status === 'loading') return <DetailShell {...shell} title="Edit produk"><ListSkeleton rows={5} label="Memuat produk" /></DetailShell>;
+  if (editing && load.status === 'error') {
+    return (
+      <DetailShell {...shell} title="Edit produk">
+        {load.error?.code === 'NOT_FOUND'
+          ? <Message title="Produk tidak ditemukan" text="Mungkin sudah dihapus dari katalog." actionLabel="Kembali ke Produk" onAction={panel ? onClose : () => navigate('/produk')} />
+          : <Message title="Produk belum bisa dimuat" text={errorText(load.error)} actionLabel="Muat ulang" onAction={load.reload} />}
+      </DetailShell>
+    );
+  }
+  return <ProductForm product={load.data} initialName={initialName} shell={shell} finish={onDone} />;
+}
+
+function ProductForm({ product, initialName, shell, finish }) {
   const creating = !product;
   const toast = useToast();
   const settings = getSettings();
@@ -146,15 +158,13 @@ function ProductForm({ product, initialName }) {
         note = 'Stok awal belum tercatat. Catat lewat Stok masuk.';
       }
     }
-    setFlash({ title: `${created.name} tersimpan`, text: note, highlightId: created.id });
-    navigate('/produk', { replace: true });
+    finish({ title: `${created.name} tersimpan`, text: note, highlightId: created.id });
   }
 
   async function update() {
     const patch = { name: name.trim(), category, unit, price: parseMoney(price), minStock: parseQty(minStock || '0'), isFavorite: favorite };
     await api.products.update(product.id, patch);
-    setFlash({ title: `${patch.name} diperbarui`, text: `Harga ${rupiah(patch.price)} /${unit}.` });
-    navigate('/produk', { replace: true });
+    finish({ title: `${patch.name} diperbarui`, text: `Harga ${rupiah(patch.price)} /${unit}.` });
   }
 
   async function remove() {
@@ -163,8 +173,7 @@ function ProductForm({ product, initialName }) {
     setSaving(true);
     try {
       await api.products.remove(product.id);
-      setFlash({ title: `${product.name} dihapus`, text: 'Riwayat penjualan tetap tersimpan.' });
-      navigate('/produk', { replace: true });
+      finish({ title: `${product.name} dihapus`, text: 'Riwayat penjualan tetap tersimpan.' });
     } catch (err) {
       setConfirmDelete(false);
       toast.show({ icon: AlertIcon, title: 'Produk belum dihapus', text: errorText(err), actionLabel: 'Coba lagi', onAction: () => setConfirmDelete(true) });
@@ -179,20 +188,20 @@ function ProductForm({ product, initialName }) {
 
   return (
     <>
-      <SubPage withBar>
-        <SubHeader title={creating ? 'Tambah produk' : 'Edit produk'} back="/produk" />
+      <DetailShell {...shell} title={creating ? 'Tambah produk' : 'Edit produk'}
+        footer={<Button busy={saving} onClick={submit}>{creating ? 'Simpan produk' : 'Simpan perubahan'}</Button>}>
         <form onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate className="space-y-3">
           <TextField label="Nama produk" value={name} onChange={set(setName, 'name')} error={errors.name} disabled={saving}
             placeholder="Contoh: Beras ramos" autoComplete="off" enterKeyHint="next" />
 
           {creating && ai.state === 'loading' && (
-            <div role="status" className="rounded-xl bg-[#E3F3EA] p-3 text-[13px]">
+            <div role="status" className="rounded-xl bg-daun-tint p-3 text-[13px]">
               <p className="font-semibold">Mencari saran kategori dan satuan…</p>
               <p className="text-xs text-ink-2">Boleh langsung diisi sendiri.</p>
             </div>
           )}
           {creating && ai.state === 'ready' && (
-            <div role="status" className="space-y-2 rounded-xl bg-[#E3F3EA] p-3 text-[13px]">
+            <div role="status" className="space-y-2 rounded-xl bg-daun-tint p-3 text-[13px]">
               <div>
                 <p className="font-semibold">Saran: {ai.suggestion.category}, satuan {ai.suggestion.unit}</p>
                 <p className="text-xs text-ink-2">Dari model AI. Bisa diubah kapan saja.</p>
@@ -227,10 +236,7 @@ function ProductForm({ product, initialName }) {
             <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={saving}>Hapus dari katalog</Button>
           )}
         </form>
-      </SubPage>
-      <BottomBar>
-        <Button busy={saving} onClick={submit}>{creating ? 'Simpan produk' : 'Simpan perubahan'}</Button>
-      </BottomBar>
+      </DetailShell>
 
       {picker === 'category' && <PickerSheet title="Kategori" options={options(CATEGORIES)} value={category} onClose={() => setPicker(null)} onPick={(v) => pickManual('category', v)} />}
       {picker === 'unit' && <PickerSheet title="Satuan" options={options(UNITS)} value={unit} onClose={() => setPicker(null)} onPick={(v) => pickManual('unit', v)} />}
