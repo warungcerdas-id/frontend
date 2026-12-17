@@ -21,7 +21,7 @@ import { detectIntent, SUGGESTIONS } from './lib/tanya.js';
 export default function AsistenPage() {
   const [tab, setTab] = useState('catat');
   return (
-    <TabPage>
+    <TabPage narrow>
       <TabHeader title="Asisten" />
       <Segmented items={[{ id: 'catat', label: 'Catat cepat' }, { id: 'tanya', label: 'Tanya' }]} active={tab} onSelect={setTab} label="Fitur asisten" />
       {tab === 'catat' ? <CatatCepat /> : <Tanya />}

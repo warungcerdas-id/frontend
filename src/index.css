@@ -25,7 +25,9 @@
   --animate-shake: shake 240ms ease-in-out;
   --animate-slide: slide 1.4s ease-in-out infinite;
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  --animate-pop: pop 200ms cubic-bezier(.2, .8, .2, 1);
   @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } }
   @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
   @keyframes shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
 }

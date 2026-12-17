@@ -25,22 +25,25 @@ export function SubHeader({ title, back, right }) {
 }
 
 export const darkAction = 'inline-flex min-h-10 items-center rounded-xl bg-ink px-4 text-[13px] font-semibold text-white';
+export const outlineAction = 'inline-flex min-h-10 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-ink';
 
 /** Halaman tab: isi dengan ruang untuk menu bawah. */
-export function TabPage({ children }) {
-  return <main className="mx-auto max-w-md space-y-3 px-4 pt-4 pb-32">{children}</main>;
+export function TabPage({ children, narrow = false }) {
+  // Widths follow Figma D7: lists 720 px on tablet, up to 1344 px on laptop. narrow = form-like tab pages stay at 720 px.
+  return <main className={`mx-auto max-w-md space-y-3 px-4 pt-4 pb-32 md:max-w-[720px] lg:space-y-4 lg:pt-7 lg:pb-12 ${narrow ? '' : 'lg:max-w-[1344px] lg:px-8'}`}>{children}</main>;
 }
 
 /** Halaman dalam, dengan atau tanpa bilah tombol tetap di bawah. */
 export function SubPage({ children, withBar = false }) {
-  return <main className={`mx-auto max-w-md space-y-3 px-4 pt-2 ${withBar ? 'pb-40' : 'pb-12'}`}>{children}</main>;
+  // Forms and details: max 640 px from tablet up (Figma D7).
+  return <main className={`mx-auto max-w-md space-y-3 px-4 pt-2 md:max-w-[640px] lg:pt-6 ${withBar ? 'pb-40' : 'pb-12'}`}>{children}</main>;
 }
 
 /** Bilah tombol tetap di bawah, dipakai formulir. */
 export function BottomBar({ children }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-surface">
-      <div className="mx-auto max-w-md space-y-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{children}</div>
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-surface lg:left-24">
+      <div className="mx-auto max-w-md space-y-2 md:max-w-[640px] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{children}</div>
     </div>
   );
 }
