@@ -40,7 +40,7 @@ export default function KasirPage() {
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState(null);
   const [weighing, setWeighing] = useState(null);
-  const [notice, setNotice] = useState(() => takeFlash()); // mis. dari Asisten: "3 barang masuk keranjang"
+  const [notice, setNotice] = useState(() => takeFlash()); // a message left by another screen before navigating here
 
   useEffect(() => {
     if (!success && !notice) return undefined;

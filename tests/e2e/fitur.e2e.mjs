@@ -72,14 +72,26 @@ await check('F12', 'Pengaturan: nilai tidak valid ditolak, nilai valid tersimpan
   await f.fill('45'); await btn(p, 'Simpan pengaturan').click(); await see(p, /tersimpan|Tersimpan/);
 }, { hash: '/pengaturan' });
 
-await check('F13', 'Asisten: Catat cepat membaca teks lalu memasukkan ke keranjang Kasir', async (p) => {
-  await p.getByLabel(/Ketik apa yang dibeli|Contoh/).first().fill('telur 2 kg, kopi 3').catch(async () => p.locator('textarea, input').first().fill('telur 2 kg, kopi 3'));
-  await btn(p, 'Baca teks').click(); await see(p, 'Telur'); await btn(p, 'Masukkan keranjang').click(); await see(p, /barang · lihat keranjang/);
+await check('F13', 'AI: foto dihitung, SKU dihubungkan ke produk, lalu Stok masuk terisi', async (p) => {
+  await see(p, /Baru mengenali 8 barang/);
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await see(p, '4 barang terdeteksi');
+  await btn(p, /Aqua Botol 600ml/).click();
+  await dlg(p).getByRole('button', { name: /Air mineral 600ml/ }).click();
+  await see(p, 'Aqua Botol 600ml terhubung');
+  await btn(p, /Aqua Botol 600ml/).click();
+  await dlg(p).getByRole('button', { name: 'Catat stok masuk 3 botol' }).click();
+  await p.waitForURL(/#\/stok\/masuk\?produk=air&jumlah=3$/);
+  await see(p, 'Air mineral 600ml');
 }, { hash: '/ai' });
 
-await check('F14', 'Asisten: Tanya stok menipis dijawab dari data', async (p) => {
-  await btn(p, 'Tanya').click(); await p.getByLabel('Pertanyaan').fill('stok apa yang menipis'); await btn(p, 'Kirim').click(); await see(p, 'Terigu');
-}, { hash: '/ai' });
+await check('F14', 'AI: foto gagal dan foto kosong punya jalan keluar', async (p) => {
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await btn(p, 'Coba foto lagi').waitFor(); await btn(p, 'Catat manual').waitFor();
+  await p.goto(`${BASE}/?mock=scanempty#/ai`);
+  await p.setInputFiles('input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await see(p, /Produk tidak terdeteksi/);
+}, { hash: '/ai', query: '?mock=scanfail' });
 
 await check('F15', 'Dasbor: unggah CSV salah format ditolak dengan pesan', async (p) => {
   await btn(p, 'Unggah data').first().click();

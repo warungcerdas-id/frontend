@@ -4,11 +4,10 @@ import { addDays, dateShort, dayLong, daysBetween, monthGrid, rangeText, timeTex
 import { moneyInput, parseMoney, parseQty } from '../src/lib/parse.js';
 import { matchRoute, parseLocation, withQuery } from '../src/app/routing.js';
 import { chipText, countFilters, filterRows, stockRows } from '../src/features/stok/lib/status.js';
-import { detectIntent } from '../src/features/asisten/lib/tanya.js';
 import { parseCsv, parseDate, parseNumber, readSalesCsv } from '../src/features/dasbor/lib/csv.js';
 import { byCategory, filterSales, perDay, periodRange } from '../src/features/dasbor/lib/insight.js';
 import { validateSettings } from '../src/services/settings.js';
-import { matchProduct, validateImage } from '../src/services/scanService.js';
+import { findProduct, KNOWN_SKUS, matchProduct, validateImage } from '../src/services/scanService.js';
 
 test('tanggal Indonesia', () => {
   assert.equal(dateShort('2026-12-20'), '20 Des 2026');
@@ -76,13 +75,6 @@ test('stock rows: nearest expiry date comes from batches that still have stock',
   assert.equal(stockRows([product('z', 'Telur', 3)], [])[0].nearestExp, null);
 });
 
-test('Tanya: mengenali tiga pertanyaan, menolak yang lain', () => {
-  assert.equal(detectIntent('Stok apa yang menipis?'), 'low_stock');
-  assert.equal(detectIntent('Hari ini laku berapa?'), 'sales_today');
-  assert.equal(detectIntent('Barang apa yang paling laku?'), 'top');
-  assert.equal(detectIntent('Besok bakal ramai tidak?'), null);
-});
-
 test('CSV: pemisah, tanda kutip, format Indonesia', () => {
   assert.deepEqual(parseCsv('a;b\n"x;y";2'), [['a', 'b'], ['x;y', '2']]);
   assert.deepEqual(parseCsv('a,b\r\n"he said ""hi""",2\r\n'), [['a', 'b'], ['he said "hi"', '2']]);
@@ -142,4 +134,19 @@ test('scan: validasi foto dan pencocokan nama produk tanpa menebak', () => {
   assert.equal(matchProduct('aqua botol 600 ml', list).id, 1);
   assert.equal(matchProduct('Mie Sedaap Goreng 90g', list), null);
   assert.equal(matchProduct('Indomie', list), null); // cocok ke dua produk, jangan menebak
+});
+
+test('scan: a SKU the owner linked wins over name matching; a stale link is ignored', () => {
+  const list = [{ id: 1, name: 'Air mineral 600ml' }, { id: 2, name: 'Aqua Botol 600ml' }];
+  const aqua = { sku: 'aqua_botol_600ml', name: 'Aqua Botol 600ml', amount: 3 };
+  assert.equal(findProduct(aqua, list).id, 2); // no link: name match
+  assert.equal(findProduct(aqua, list, { aqua_botol_600ml: '1' }).id, 1); // linked by the owner, id kept as text
+  assert.equal(findProduct(aqua, [{ id: 2, name: 'Aqua Botol 600ml' }], { aqua_botol_600ml: '1' }).id, 2); // linked product deleted
+  assert.equal(findProduct({ sku: 'teh_pucuk_harum_350ml', name: 'Teh Pucuk Harum 350ml' }, list, {}), null);
+});
+
+test('scan: the 8 known SKUs follow the AI contract', () => {
+  assert.equal(KNOWN_SKUS.length, 8);
+  assert.equal(new Set(KNOWN_SKUS.map((s) => s.sku)).size, 8);
+  assert.deepEqual(KNOWN_SKUS[0], { sku: 'aqua_botol_600ml', name: 'Aqua Botol 600ml' });
 });
