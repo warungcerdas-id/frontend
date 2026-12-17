@@ -5,7 +5,7 @@ import { Link, useLocation } from './router.jsx';
 
 const settingsPaths = ['pengaturan', 'panduan'];
 
-// Figma rail: the same awning mark as the splash, about 44 px wide.
+// Figma rail: the awning brand mark, about 44 px wide.
 const Logo = () => <span className="block h-12 w-11"><Awning className="origin-top-left scale-[0.42]" /></span>;
 
 function RailLink({ to, label, icon: Icon, current, center }) {

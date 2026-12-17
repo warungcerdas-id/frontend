@@ -23,7 +23,7 @@ WarungCerdas frontend: a mobile-first web app for a small Indonesian grocery sho
 
 | Path | Contents |
 |---|---|
-| `src/app/` | App shell, router, bottom nav, splash |
+| `src/app/` | App shell, router, bottom nav, desktop rail |
 | `src/components/ui/` | Shared UI components |
 | `src/features/<module>/` | One folder per screen group: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `auth` |
 | `src/lib/` | Formatting, dates, parsing helpers |

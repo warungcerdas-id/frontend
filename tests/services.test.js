@@ -214,3 +214,24 @@ test('wake: retries /health once after a timeout (Render cold start measured at 
   await assert.rejects(createApiAuthService(fakeHttp(5)).wake(), { code: 'TIMEOUT' });
   assert.equal(calls.length, 2);
 });
+
+test('wake: one shared /health, other requests wait for it before their own timeout starts', async () => {
+  const http = createHttp('http://x/api/v1');
+  const log = [];
+  let wakeUp;
+  http.defaults.adapter = async (config) => {
+    log.push(`start ${config.url}`);
+    if (config.url === '/health') await new Promise((resolve) => { wakeUp = resolve; });
+    log.push(`end ${config.url}`);
+    return { data: envelope({ id: 1 }), status: 200, statusText: '', headers: {}, config };
+  };
+  const auth = createApiAuthService(http);
+  const waking = auth.wake();
+  assert.equal(auth.wake(), waking);
+  const me = auth.me();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(log, ['start /health']);
+  wakeUp();
+  await Promise.all([waking, me]);
+  assert.deepEqual(log, ['start /health', 'end /health', 'start /auth/me', 'end /auth/me']);
+});

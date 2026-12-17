@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Awning } from '../../components/ui/Brand.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { OfflineIcon } from '../../components/ui/icons.jsx';
@@ -29,6 +29,13 @@ export default function LoginPage({ expired = false, onLoggedIn }) {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null); // { code, text }
+
+  const [slow, setSlow] = useState(false); // login waits for a cold server; say so after a few seconds
+  useEffect(() => {
+    if (!busy) { setSlow(false); return undefined; }
+    const timer = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(timer);
+  }, [busy]);
 
   const missing = { username: !username.trim(), password: !password };
   const wrong = error?.code === 'UNAUTHORIZED';
@@ -88,6 +95,7 @@ export default function LoginPage({ expired = false, onLoggedIn }) {
             {touched && missing.password && <span className="mt-1.5 block text-[13px] font-normal text-danger">Isi kata sandi.</span>}
           </label>
           <Button type="submit" busy={busy} busyLabel="Masuk..." className="min-h-13!">Masuk</Button>
+          {slow && <p role="status" className="text-center text-[13px] text-ink-2">Server sedang bangun. Bisa sampai 1 menit, mohon tunggu.</p>}
           {USE_MOCK && (
             <p className="text-center text-xs text-ink-3">Mode data simulasi: isi username apa saja dan kata sandi password123.</p>
           )}
