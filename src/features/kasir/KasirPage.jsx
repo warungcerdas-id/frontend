@@ -4,7 +4,7 @@ import { takeFlash } from '../../app/flash.js';
 import { navigate } from '../../app/router.jsx';
 import { AlertIcon, CheckIcon, OfflineIcon } from '../../components/ui/icons.jsx';
 import Toast from '../../components/ui/Toast.jsx';
-import { CartBar, CartSheet, EmptyCartSheet, StockWarningSheet } from './components/Cart.jsx';
+import { CartBar, CartPanel, CartSheet, EmptyCartSheet, StockWarningSheet } from './components/Cart.jsx';
 import { CatalogMessage, CatalogSkeleton, CategoryChips, ProductGrid, SearchBar } from './components/Catalog.jsx';
 import KasirHeader from './components/KasirHeader.jsx';
 import QuickInputPreview from './components/QuickInputPreview.jsx';
@@ -14,6 +14,7 @@ import { useCheckout } from './hooks/useCheckout.js';
 import { useProducts } from './hooks/useProducts.js';
 import { addQty, findShortages, setQty } from './lib/cart.js';
 import { isQuickInput } from './lib/quickInput.js';
+import { useIsDesktop } from '../../lib/useMedia.js';
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -35,6 +36,7 @@ export default function KasirPage() {
   const checkout = useCheckout({ cart, products, reload });
   const { sheet, setSheet, saving, error, setError, success, setSuccess, save } = checkout;
   const online = useOnline();
+  const desktop = useIsDesktop();
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState(null);
   const [weighing, setWeighing] = useState(null);
@@ -107,23 +109,25 @@ export default function KasirPage() {
 
   return (
     <>
-      <main className="mx-auto max-w-5xl space-y-3 px-4 pt-4 pb-56">
+      <main className="mx-auto max-w-5xl space-y-3 px-4 pt-4 pb-56 lg:mr-[400px] lg:max-w-none lg:space-y-4 lg:px-8 lg:pt-7 lg:pb-12">
         <KasirHeader summary={summary} />
         <SearchBar value={query} onChange={setQuery} />
         {content}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2">
+      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 lg:right-[400px] lg:bottom-6 lg:left-24">
         <div className="space-y-2 px-3">
           {(!online || stale) && <Toast icon={OfflineIcon} title="Koneksi terputus" text="Keranjang tidak hilang." actionLabel="Muat ulang" onAction={reload} />}
           {success && <Toast icon={CheckIcon} {...success} />}
           {notice && <Toast icon={CheckIcon} title={notice.title} text={notice.text} />}
-          {cart.lines.length > 0 && !quick && (
+          {cart.lines.length > 0 && !quick && !desktop && (
             <CartBar lines={cart.lines} saving={saving} onOpen={() => setSheet('cart')} onSave={() => save()} />
           )}
         </div>
-        <BottomNav />
+        <div className="lg:hidden"><BottomNav /></div>
       </div>
+
+      <CartPanel lines={cart.lines} saving={saving} error={error} onQty={changeQty} onSave={() => save()} />
 
       {weighing && (
         <WeightSheet product={weighing} initialQty={cart.lines.find((l) => l.productId === weighing.id)?.qty}
@@ -133,7 +137,7 @@ export default function KasirPage() {
             setWeighing(null);
           }} />
       )}
-      {sheet === 'cart' && <CartSheet lines={cart.lines} saving={saving} error={error} onQty={changeQty} onSave={() => save()} onClose={() => setSheet(null)} />}
+      {sheet === 'cart' && !desktop && <CartSheet lines={cart.lines} saving={saving} error={error} onQty={changeQty} onSave={() => save()} onClose={() => setSheet(null)} />}
       {sheet === 'stock' && (
         <StockWarningSheet lines={cart.lines} shortages={shortages} saving={saving} onQty={changeQty}
           onContinue={() => save({ allowStockCorrection: true })} onSave={() => save()} onBack={() => setSheet('cart')} />

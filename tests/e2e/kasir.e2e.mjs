@@ -168,9 +168,10 @@ for (const width of [360, 768, 1280]) {
     await tile(page, 'Kopi').click();
     const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     assert.ok(await noScroll());
-    await openCart(page);
+    // From 1024 px the cart is a fixed side panel instead of a sheet (Figma D7).
+    const cart = width >= 1024 ? page.getByRole('complementary', { name: 'Keranjang' }) : (await openCart(page), dialog(page));
     assert.ok(await noScroll());
-    assert.ok(await dialog(page).getByRole('button', { name: 'Simpan transaksi' }).isVisible());
+    assert.ok(await cart.getByRole('button', { name: 'Simpan transaksi' }).isVisible());
     return `Tanpa geser horizontal, tombol Simpan terlihat (${width}px, Chromium)`;
   }, { width });
 }
