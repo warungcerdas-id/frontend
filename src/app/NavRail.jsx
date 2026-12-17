@@ -19,7 +19,7 @@ function NavLink({ to, label, short, icon: Icon, current }) {
   return (
     <Link to={to} aria-current={current ? 'page' : undefined}
       className={`flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors xl:flex-row xl:gap-3 xl:px-3 xl:py-2.5 xl:text-sm ${
-        current ? 'bg-kunyit font-semibold text-ink' : 'text-ink-2 hover:bg-sunken hover:text-ink'}`}>
+        current ? 'bg-ink font-semibold text-white' : 'text-ink-2 hover:bg-sunken hover:text-ink'}`}>
       <Icon className="size-5 shrink-0" />
       <span className="xl:hidden">{short ?? label}</span>
       <span className="hidden truncate xl:inline">{label}</span>
@@ -64,7 +64,7 @@ export default function NavRail({ user, onLogout }) {
 
         <div className="mt-auto space-y-3 border-t border-hairline pt-4">
           <div className="flex items-center justify-center gap-3 xl:justify-start xl:px-1" title={user?.name}>
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-kunyit text-sm font-semibold">{initial}</span>
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{initial}</span>
             <span className="hidden min-w-0 xl:block">
               <span className="block truncate text-sm font-semibold">{user?.name ?? 'Memuat profil…'}</span>
               {user?.username && <span className="block truncate text-xs text-ink-3">@{user.username}</span>}
