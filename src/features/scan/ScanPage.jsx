@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { setFlash } from '../../app/flash.js';
 import { navigate } from '../../app/router.jsx';
 import { withQuery } from '../../app/routing.js';
 import Button from '../../components/ui/Button.jsx';
@@ -14,11 +15,12 @@ import { useLoad } from '../../lib/useLoad.js';
 import { api } from '../../services/index.js';
 import { findProduct, KNOWN_SKUS } from '../../services/scanService.js';
 import { getScanLinks, saveScanLink } from '../../services/settings.js';
+import { appendToCart } from '../kasir/lib/cartStorage.js';
 
 /**
  * AI tab: count packaged goods from one photo (YOLOv11s detector, beta).
- * The result is only a suggestion. Nothing is written to stock here; the owner opens Stok masuk
- * with the amount filled in and saves it there.
+ * The result is only a suggestion. Nothing is saved here: the owner either opens Stok masuk with the amount
+ * filled in (goods arrived) or puts the items in the Kasir cart (goods sold) and saves there.
  */
 export default function ScanPage() {
   const catalog = useLoad(() => api.products.list(), []);
@@ -66,6 +68,17 @@ function Scanner({ products }) {
   const pickPhoto = () => input.current.click();
   const items = state.status === 'done' ? state.items.map((i) => ({ ...i, product: findProduct(i, products, links) })) : [];
   const active = sheet && items.find((i) => i.sku === sheet.sku);
+  const matched = items.filter((i) => i.product);
+
+  // Sold: add to the saved Kasir cart, then open Kasir. Kasir checks prices and stock when saving.
+  function sell(list) {
+    if (!appendToCart(list.map((i) => ({ product: i.product, qty: i.amount })))) {
+      toast.show({ icon: AlertIcon, title: 'Keranjang belum bisa diisi', text: 'Penyimpanan perangkat penuh atau diblokir. Masukkan barang lewat Kasir.' });
+      return;
+    }
+    setFlash({ title: `${list.length} barang masuk keranjang`, text: 'Dari foto. Periksa jumlahnya, lalu simpan transaksi.' });
+    navigate('/');
+  }
 
   function link(item, productId) {
     const product = products.find((p) => String(p.id) === String(productId));
@@ -124,6 +137,12 @@ function Scanner({ products }) {
                 ))}
               </ListGroup>
               <p className="text-xs text-ink-3">Hasil foto hanya saran. Ketuk barang untuk mencatat stok masuk atau menghubungkannya ke produk.</p>
+              {matched.length > 0 && (
+                <>
+                  <Button onClick={() => sell(matched)}>Masukkan {matched.length} barang ke keranjang</Button>
+                  {matched.length < items.length && <p className="text-xs text-ink-3">Barang yang belum terhubung tidak ikut masuk keranjang.</p>}
+                </>
+              )}
             </>
           )}
           <Button variant="outline" onClick={pickPhoto}><CameraIcon className="size-5" />Foto lain</Button>
@@ -140,6 +159,7 @@ function Scanner({ products }) {
             <Button onClick={() => navigate(withQuery('/stok/masuk', { produk: active.product.id, jumlah: String(active.amount) }))}>
               Catat stok masuk {num(active.amount)} {active.product.unit}
             </Button>
+            <Button variant="outline" onClick={() => sell([active])}>Masukkan ke keranjang Kasir</Button>
             <Button variant="outline" onClick={() => setSheet({ kind: 'link', sku: active.sku })}>Ganti produk</Button>
             <Button variant="outline" onClick={() => setSheet(null)}>Tutup</Button>
           </div>
