@@ -1,15 +1,21 @@
 import { navigate } from '../../app/router.jsx';
 import { ChevronLeftIcon } from './icons.jsx';
 
-/** Judul halaman tab: judul besar di kiri, satu aksi di kanan. */
-export function TabHeader({ title, action }) {
+/** Judul halaman tab: judul besar di kiri, satu aksi di kanan. sub = keterangan di bawah judul, hanya di desktop (Figma D2 sampai D5). */
+export function TabHeader({ title, sub, action }) {
   return (
     <header className="flex items-center justify-between gap-3">
-      <h1 className="text-[30px]/[34px] font-semibold tracking-[-0.03em]">{title}</h1>
+      <div>
+        <h1 className="text-[30px]/[34px] font-semibold tracking-[-0.03em] lg:text-[32px]/[40px]">{title}</h1>
+        {sub && <p className="mt-1 hidden text-[15px] text-ink-2 lg:block">{sub}</p>}
+      </div>
       {action}
     </header>
   );
 }
+
+/** Pencarian dan chip saring: bertumpuk di ponsel, satu baris di desktop. */
+export const FilterBar = ({ children }) => <div className="space-y-3 lg:flex lg:items-center lg:gap-3 lg:space-y-0">{children}</div>;
 
 /** Judul halaman dalam. back = alamat halaman induk. */
 export function SubHeader({ title, back, right }) {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../../app/router.jsx';
 import { Chips, ListGroup, ListSkeleton, Message, Row, StatusChip } from '../../components/ui/Bits.jsx';
 import { OfflineIcon, SearchIcon } from '../../components/ui/icons.jsx';
-import { darkAction, outlineAction, TabHeader, TabPage } from '../../components/ui/Page.jsx';
+import { darkAction, FilterBar, outlineAction, TabHeader, TabPage } from '../../components/ui/Page.jsx';
 import Table from '../../components/ui/Table.jsx';
 import { useToast } from '../../components/ui/ToastHost.jsx';
 import { dateShort } from '../../lib/dates.js';
@@ -94,18 +94,20 @@ export default function StokPage({ query }) {
   return (
     <div className={selected ? 'lg:pr-[440px]' : ''}>
     <TabPage>
-      <TabHeader title="Stok" action={(
+      <TabHeader title="Stok" sub="Saldo stok dan tanggal kedaluwarsa" action={(
         <div className="flex gap-2">
           <button type="button" onClick={() => navigate('/stok/cek')} className={`${outlineAction} hidden lg:inline-flex`}>Cek stok fisik</button>
           <button type="button" onClick={() => navigate('/stok/masuk')} className={darkAction}>Stok masuk</button>
         </div>
       )} />
-      <label className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-surface px-3 focus-within:border-daun">
-        <SearchIcon className="size-5 text-ink-3" />
-        <input value={term} onChange={(e) => setTerm(e.target.value)} type="search" aria-label="Cari barang" placeholder="Cari barang"
-          className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink-3" />
-      </label>
-      {status !== 'loading' && status !== 'error' && !noStock && <Chips items={chips} active={filter} onSelect={setFilter} label="Saring stok" />}
+      <FilterBar>
+        <label className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-surface px-3 focus-within:border-daun lg:w-[300px] lg:shrink-0">
+          <SearchIcon className="size-5 text-ink-3" />
+          <input value={term} onChange={(e) => setTerm(e.target.value)} type="search" aria-label="Cari barang" placeholder="Cari barang"
+            className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink-3" />
+        </label>
+        {status !== 'loading' && status !== 'error' && !noStock && <Chips items={chips} active={filter} onSelect={setFilter} label="Saring stok" />}
+      </FilterBar>
       {content}
     </TabPage>
     {selected && <StokDetailPanel id={selected} onClose={close} onChanged={reload} />}

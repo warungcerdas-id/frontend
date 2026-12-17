@@ -88,7 +88,12 @@ export function CartPanel({ lines, saving, error, onQty, onSave }) {
         )}
         {lines.length
           ? <ul className="mt-2">{lines.map((l) => <CartLine key={l.productId} line={l} saving={saving} onQty={(q) => onQty(l.productId, q)} />)}</ul>
-          : <p className="mt-6 text-[13px] text-ink-3">Belum ada barang. Pilih dari daftar, atau ketik cepat di kolom cari.</p>}
+          : (
+            <div className="mt-6 space-y-1">
+              <p className="text-[15px] font-semibold">Belum ada barang</p>
+              <p className="text-[13px] text-ink-2">Klik barang di kiri untuk menambah. Barang timbangan meminta berat dulu.</p>
+            </div>
+          )}
       </div>
       <div className="px-6 pb-6">
         <Total lines={lines} />
