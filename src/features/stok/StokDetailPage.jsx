@@ -5,7 +5,7 @@ import DatePickerSheet from '../../components/ui/DatePickerSheet.jsx';
 import { ListGroup, ListSkeleton, Message, Row, StatusChip } from '../../components/ui/Bits.jsx';
 import { Notice, PickerField, TextField } from '../../components/ui/Form.jsx';
 import { AlertIcon, CheckIcon } from '../../components/ui/icons.jsx';
-import { BottomBar, SubHeader, SubPage } from '../../components/ui/Page.jsx';
+import { DetailShell } from '../../components/ui/SidePanel.jsx';
 import Sheet from '../../components/ui/Sheet.jsx';
 import { useToast } from '../../components/ui/ToastHost.jsx';
 import { dateShort, dayMonth, dayTimeText, daysBetween, expStatusOf, todayIso } from '../../lib/dates.js';
@@ -24,25 +24,34 @@ const round = (n) => Math.round(n * 100) / 100;
 export const signed = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
 
 export default function StokDetailPage({ params }) {
+  return <StokDetail id={params.id} />;
+}
+
+/** Desktop: the same detail inside the 440 px side panel next to the stock table. */
+export function StokDetailPanel({ id, onClose, onChanged }) {
+  return <StokDetail key={id} id={id} panel onClose={onClose} onChanged={onChanged} />;
+}
+
+function StokDetail({ id, panel = false, onClose, onChanged }) {
   const { expDays } = getSettings();
   const { status, data, error, reload } = useLoad(async () => {
-    const [product, mutations] = await Promise.all([api.products.get(params.id), api.recap.mutations({ productId: params.id })]);
+    const [product, mutations] = await Promise.all([api.products.get(id), api.recap.mutations({ productId: id })]);
     const batches = product.batches.map((b) => ({ ...b, expStatus: expStatusOf(b.expiredDate, expDays) }))
       .sort((a, b) => (a.expiredDate ?? '9999').localeCompare(b.expiredDate ?? '9999'));
     return { product, batches, mutations };
-  }, [params.id]);
+  }, [id]);
   const toast = useToast();
   const [sheet, setSheet] = useState(null); // { kind: 'actions'|'separate'|'return'|'expiry', batch }
 
-  if (status === 'loading') return <SubPage><SubHeader title="Stok" back="/stok" /><ListSkeleton rows={5} label="Memuat stok barang" /></SubPage>;
+  const shell = { panel, back: '/stok', onClose };
+  if (status === 'loading') return <DetailShell {...shell} title="Stok"><ListSkeleton rows={5} label="Memuat stok barang" /></DetailShell>;
   if (status === 'error') {
     return (
-      <SubPage>
-        <SubHeader title="Stok" back="/stok" />
+      <DetailShell {...shell} title="Stok">
         {error?.code === 'NOT_FOUND'
-          ? <Message title="Barang tidak ditemukan" text="Mungkin sudah dihapus dari katalog." actionLabel="Kembali ke Stok" onAction={() => navigate('/stok')} />
+          ? <Message title="Barang tidak ditemukan" text="Mungkin sudah dihapus dari katalog." actionLabel="Kembali ke Stok" onAction={panel ? onClose : () => navigate('/stok')} />
           : <Message title="Stok belum bisa dimuat" text={errorText(error)} actionLabel="Muat ulang" onAction={reload} />}
-      </SubPage>
+      </DetailShell>
     );
   }
 
@@ -51,12 +60,12 @@ export default function StokDetailPage({ params }) {
   const summary = batchSummary(batches, product.unit);
   const empty = product.stock <= 0;
 
-  const done = (title, text) => { toast.show({ icon: CheckIcon, title, text }); setSheet(null); reload(); };
+  const done = (title, text) => { toast.show({ icon: CheckIcon, title, text }); setSheet(null); reload(); onChanged?.(); };
 
   return (
     <>
-      <SubPage withBar>
-        <SubHeader title={product.name} back="/stok" />
+      <DetailShell {...shell} title={product.name}
+        footer={<Button variant="dark" onClick={() => navigate(`/stok/masuk?produk=${product.id}`)}>Catat stok masuk</Button>}>
         <section>
           <p className="text-[13px] text-ink-3">{moved.length ? 'Stok layak jual' : 'Stok tercatat'}</p>
           <p className="text-[34px]/[40px] font-semibold tracking-[-0.03em]">{num(product.stock)} {product.unit}</p>
@@ -102,8 +111,7 @@ export default function StokDetailPage({ params }) {
           ) : <p className="text-[13px] text-ink-3">Belum ada pergerakan stok.</p>}
           <p className="rounded-xl bg-sunken p-3 text-xs text-ink-2">Penjualan mengurangi total. Aplikasi tidak menebak batch mana yang terjual, jadi cek rak sesekali.</p>
         </section>
-      </SubPage>
-      <BottomBar><Button variant="dark" onClick={() => navigate(`/stok/masuk?produk=${product.id}`)}>Catat stok masuk</Button></BottomBar>
+      </DetailShell>
 
       {sheet?.kind === 'actions' && <ActionsSheet product={product} batch={sheet.batch} onPick={(kind) => setSheet({ kind, batch: sheet.batch })} onClose={() => setSheet(null)} />}
       {(sheet?.kind === 'separate' || sheet?.kind === 'return') && (
