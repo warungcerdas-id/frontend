@@ -119,6 +119,25 @@ await check('D02', 'Desktop: stock list is a table with nearest expiry', async (
   await table.getByRole('row').filter({ hasText: 'Mie instan' }).click(); await see(p, 'Batch');
 }, { hash: '/stok', viewport: DESKTOP });
 
+await check('D04', 'Desktop: stock detail opens in a side panel and Escape closes it', async (p) => {
+  await p.getByRole('table', { name: 'Saldo stok' }).getByRole('row').filter({ hasText: 'Mie instan' }).click();
+  const panel = p.getByRole('complementary', { name: 'Mie instan' });
+  await panel.getByRole('heading', { name: 'Batch', exact: true }).waitFor();
+  if (!p.url().includes('pilih=')) throw new Error('selection not in the URL');
+  await p.keyboard.press('Escape'); await panel.waitFor({ state: 'detached' });
+}, { hash: '/stok', viewport: DESKTOP });
+
+await check('D05', 'Desktop: add product in the side panel, list updates', async (p) => {
+  await btn(p, 'Tambah').click();
+  const panel = p.getByRole('complementary', { name: 'Tambah produk' });
+  await panel.getByLabel('Nama produk').fill('Beras ramos'); await panel.getByLabel('Nama produk').blur();
+  await panel.getByRole('button', { name: 'Terapkan' }).click();
+  await panel.getByLabel('Harga jual').fill('15000');
+  await panel.getByRole('button', { name: 'Simpan produk' }).click();
+  await see(p, /Beras ramos tersimpan/); await panel.waitFor({ state: 'detached' });
+  await p.getByRole('table', { name: 'Daftar produk' }).getByText('Beras ramos').waitFor();
+}, { hash: '/produk', viewport: DESKTOP });
+
 await check('D03', 'Desktop: weighed item opens a centered dialog', async (p) => {
   await p.locator('main li button', { hasText: '12 kg' }).click(); await settle(p);
   const box = await dlg(p).boundingBox();

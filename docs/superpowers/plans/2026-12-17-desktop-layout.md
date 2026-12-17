@@ -14,7 +14,7 @@
 
 **Status (17 Dec 2026):** Tasks 0-6 done on branch `feature/desktop-layout`, except the items still unchecked:
 - Task 3 keyboard save shortcut: not added; needs a team decision on the key.
-- Task 4 master-detail: Stok and Produk use tables at `lg`, but a row still opens the detail as its own page (640 px, centered) instead of a 440 px panel on the right as in Figma D4. Follow-up.
+- Task 4 master-detail: done for Stok (detail) and Produk (add/edit) with a 440 px side panel, selection kept in the URL (`?pilih=id`), Escape closes it. Rekap history lists (Riwayat transaksi, Riwayat stok masuk) still open detail pages.
 - Rekap, Dasbor, and Atur use the shared widths only; their Figma desktop frames (D5, D8 side menu) are not matched one to one yet.
 - Pre-existing e2e failures, also failing before this branch: F06, F10 in `fitur.e2e.mjs` and 22, 24 in `kasir.e2e.mjs`.
 
@@ -63,7 +63,7 @@
 **Files:** `src/features/produk/*`, `src/features/stok/*`, `src/features/rekap/*`.
 
 - [x] Product and stock lists: multi-column grid or table at `lg` (per Task 0).
-- [ ] List + detail pairs (Stok -> StokDetail, Riwayat -> TransaksiDetail): use a master-detail split at `lg` only if Figma shows it; otherwise keep navigation and just widen.
+- [x] List + detail pairs (Stok -> StokDetail, Riwayat -> TransaksiDetail): use a master-detail split at `lg` only if Figma shows it; otherwise keep navigation and just widen.
 - [x] Forms (`ProdukFormPage`, `StokMasukPage`): limit form width for readability; actions bar aligned to the form, not the window.
 - [ ] Commit per module: `feat(produk): desktop layout`, `feat(stok): desktop layout`, `feat(rekap): desktop layout`
 

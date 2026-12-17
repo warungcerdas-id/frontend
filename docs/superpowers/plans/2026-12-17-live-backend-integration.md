@@ -76,5 +76,6 @@ Task 1 done 17 Dec 2026 against `api-contract.md` and `openapi.json` (backend `5
 | `GET /products` filters | `search`, `category`, `is_favorite`, `low_stock` supported | Frontend loads all and filters on the client | - | OK for shop-sized catalogs |
 | `GET /batches?exp_status` | Supported | Not used; frontend filters by `exp_status` on the client | - | OK |
 | `GET /health` live | 200, cold start | 200 after 37.7 s (17 Dec 2026) | - | Exceeds the 30 s timeout; fixed by one retry (see note) |
+| `POST /products/suggest-meta` | AI suggests category and unit from a product name | Backend posts JSON `{product_name}` to `AI_SERVICE_URL/predict`, but the only AI service (`ai-service`, YOLOv11s) takes a multipart **photo** at `/predict` and has no text model. Every call ends in `fallback: true` | Backend + AI team | Ask Yasyfi and Hafiz: drop the AI wording or build a text model. Frontend must not label the result "AI" while it is a fallback |
 
 Note: the measured cold start (37.7 s) is longer than the 30 s `/health` timeout. The splash continues to login after the timeout and the next request wakes the server, but the first login may still hit a 504. Consider telling users "server bangun" on the login screen too, or retrying `/health` once.
