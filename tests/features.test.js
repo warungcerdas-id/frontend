@@ -151,3 +151,22 @@ test('scan: the 8 known SKUs follow the AI contract', () => {
   assert.equal(new Set(KNOWN_SKUS.map((s) => s.sku)).size, 8);
   assert.deepEqual(KNOWN_SKUS[0], { sku: 'aqua_botol_600ml', name: 'Aqua Botol 600ml' });
 });
+
+test('pengaturan tampilan: nilai rusak kembali ke bawaan', async () => {
+  const { DEFAULT_DISPLAY, normalizeDisplay } = await import('../src/services/settings.js');
+  assert.deepEqual(normalizeDisplay(null), DEFAULT_DISPLAY);
+  assert.deepEqual(normalizeDisplay({ textSize: 'raksasa', reduceMotion: 'ya' }), DEFAULT_DISPLAY);
+  assert.deepEqual(normalizeDisplay({ textSize: 'xl', reduceMotion: true }), { textSize: 'xl', reduceMotion: true });
+});
+
+test('pengaturan tampilan: ukuran teks dan kurangi animasi dipasang ke halaman', async () => {
+  const { applyDisplay } = await import('../src/services/settings.js');
+  const props = {};
+  const root = { style: { setProperty: (k, v) => { props[k] = v; } }, dataset: {} };
+  applyDisplay({ textSize: 'l', reduceMotion: true }, root);
+  assert.equal(props['--text-zoom'], '1.1');
+  assert.equal(root.dataset.motion, 'reduce');
+  applyDisplay({ textSize: 'm', reduceMotion: false }, root);
+  assert.equal(props['--text-zoom'], '1');
+  assert.equal(root.dataset.motion, undefined);
+});
