@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { navigate, useLocation } from '../../app/router.jsx';
 import { takeFlash } from '../../app/flash.js';
 import { OfflineIcon, SearchIcon, CheckIcon } from '../../components/ui/icons.jsx';
@@ -9,13 +9,16 @@ import { useToast } from '../../components/ui/ToastHost.jsx';
 import { rupiah } from '../../lib/format.js';
 import { useLoad } from '../../lib/useLoad.js';
 import { api } from '../../services/index.js';
+import { useIsDesktop } from '../../lib/useMedia.js';
+import { withQuery } from '../../app/routing.js';
+import { ProdukFormPanel } from './ProdukFormPage.jsx';
 
-export default function ProdukPage() {
+export default function ProdukPage({ query: route = {} }) {
   const toast = useToast();
   const { status, data, reload } = useLoad(() => api.products.list(), []);
   const [term, setTerm] = useState('');
   const [chip, setChip] = useState(null);
-  const [flash] = useState(takeFlash); // dibaca sekali saat halaman dibuka
+  const [flash, setFlashState] = useState(takeFlash); // read once when the page opens; the side panel sets it too
   const products = data ?? [];
 
   useEffect(() => {
@@ -38,7 +41,19 @@ export default function ProdukPage() {
   const visible = query
     ? products.filter((p) => p.name.toLowerCase().includes(query))
     : products.filter((p) => active === 'semua' || (active === 'favorit' ? p.isFavorite : `cat:${p.category}` === active));
-  const add = (name = '') => navigate(name ? `/produk/baru?nama=${encodeURIComponent(name)}` : '/produk/baru');
+  // Desktop: add and edit open in a side panel (?pilih=baru|id) instead of their own page.
+  const desktop = useIsDesktop();
+  const selected = desktop ? route.pilih : undefined;
+  const add = (name = '') => (desktop
+    ? navigate(withQuery('/produk', { pilih: 'baru', nama: name }))
+    : navigate(name ? `/produk/baru?nama=${encodeURIComponent(name)}` : '/produk/baru'));
+  const open = (id) => (desktop ? navigate(withQuery('/produk', { pilih: id })) : navigate(`/produk/${id}`));
+  const close = useCallback(() => navigate('/produk', { replace: true }), []);
+  const done = useCallback((result) => {
+    setFlashState(result); // the flash effect above shows the toast and highlights a new row
+    reload();
+    navigate('/produk', { replace: true });
+  }, [reload]);
 
   let content;
   if (status === 'loading') content = <ListSkeleton label="Memuat produk" />;
@@ -58,7 +73,7 @@ export default function ProdukPage() {
             ))}
           </ListGroup>
         </div>
-        <Table label="Daftar produk" rows={visible} rowKey={(p) => p.id} onRowClick={(p) => navigate(`/produk/${p.id}`)}
+        <Table label="Daftar produk" rows={visible} rowKey={(p) => p.id} selectedKey={selected} onRowClick={(p) => open(p.id)}
           columns={[
             { id: 'name', label: 'Nama', render: (p) => <span className="flex items-center gap-2">{p.name}{flash?.highlightId === p.id && <StatusChip tone="ok">Baru</StatusChip>}</span> },
             { id: 'category', label: 'Kategori', render: (p) => p.category },
@@ -71,6 +86,7 @@ export default function ProdukPage() {
   }
 
   return (
+    <div className={selected ? 'lg:pr-[440px]' : ''}>
     <TabPage>
       <TabHeader title="Produk" action={<button type="button" onClick={() => add()} className={darkAction}>Tambah</button>} />
       <label className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-surface px-3 focus-within:border-daun">
@@ -81,5 +97,7 @@ export default function ProdukPage() {
       {!query && status !== 'loading' && status !== 'error' && products.length > 0 && <Chips items={chips} active={active} onSelect={setChip} label="Kelompok produk" />}
       {content}
     </TabPage>
+    {selected && <ProdukFormPanel id={selected} initialName={route.nama ?? ''} onClose={close} onDone={done} />}
+    </div>
   );
 }
