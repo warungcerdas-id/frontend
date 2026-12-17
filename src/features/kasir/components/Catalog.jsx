@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import Button from '../../../components/ui/Button.jsx';
-import { PickerSheet } from '../../../components/ui/Bits.jsx';
-import { ChevronDownIcon, SearchIcon } from '../../../components/ui/icons.jsx';
+import { SearchIcon } from '../../../components/ui/icons.jsx';
+
+export { CategoryChips } from '../../../components/ui/Bits.jsx';
 import { num, qtyText, rupiah } from '../lib/format.js';
 
 export function SearchBar({ value, onChange }) {
@@ -15,43 +15,11 @@ export function SearchBar({ value, onChange }) {
   );
 }
 
-/**
- * Favorit and Semua stay as buttons; every category goes behind one "Kategori" button that opens a list.
- * Three fixed buttons, so nothing has to be swiped sideways. Category ids start with "cat:".
- */
-export function CategoryChips({ chips, active, onSelect }) {
-  const [picking, setPicking] = useState(false);
-  const fixed = chips.filter((c) => !c.id.startsWith('cat:'));
-  const categories = chips.filter((c) => c.id.startsWith('cat:'));
-  const chosen = categories.find((c) => c.id === active);
-  const pill = (on) => `flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold ${on ? 'bg-ink text-white' : 'border border-hairline bg-surface'}`;
-  return (
-    <>
-      <div role="group" aria-label="Pilih kategori" className="grid grid-cols-[auto_auto_minmax(0,1fr)] gap-2 sm:flex">
-        {fixed.map(({ id, label, count }) => (
-          <button key={id} type="button" aria-pressed={active === id} onClick={() => onSelect(id)} className={pill(active === id)}>
-            {label}{count !== undefined && <span className="font-medium opacity-60">{count}</span>}
-          </button>
-        ))}
-        {categories.length > 0 && (
-          <button type="button" aria-haspopup="dialog" aria-pressed={!!chosen} onClick={() => setPicking(true)} className={pill(!!chosen)}>
-            <span className="truncate">{chosen ? chosen.label : 'Kategori'}</span>
-            <ChevronDownIcon className="size-4 shrink-0" />
-          </button>
-        )}
-      </div>
-      {picking && (
-        <PickerSheet title="Kategori" value={chosen?.id ?? ''}
-          options={categories.map((c) => ({ value: c.id, label: c.label, sub: c.count !== undefined ? `${c.count} barang` : undefined }))}
-          onClose={() => setPicking(false)} onPick={(id) => { onSelect(id); setPicking(false); }} />
-      )}
-    </>
-  );
-}
-
 function Status({ product }) {
   const tag = 'self-start rounded px-1.5 py-0.5 text-xs font-medium';
   const stock = `${num(product.stock)} ${product.unit}`;
+  // Recorded stock is used up. Selling is still possible (contract: saved as a correction), so say it plainly.
+  if (product.stock <= 0) return <span className={`${tag} bg-danger-bg text-danger`}>{product.stock < 0 ? `Stok tercatat ${stock}, perlu dicek` : 'Stok habis'}</span>;
   if (product.isExpired) return <span className={`${tag} bg-danger-bg text-danger`}>Kedaluwarsa</span>;
   if (product.nearExpiry) return <span className={`${tag} bg-warn-bg text-warn`}>Hampir kedaluwarsa</span>;
   if (product.stock <= product.lowStockThreshold) return <span className={`${tag} bg-warn-bg text-warn`}>Sisa {stock} · menipis</span>;
