@@ -1,10 +1,11 @@
-import { BoxIcon, CartIcon, ChartIcon, ChatIcon, ClipboardIcon } from '../components/ui/icons.jsx';
+import { BoxIcon, CameraIcon, CartIcon, ChartIcon, ClipboardIcon } from '../components/ui/icons.jsx';
 
 // Shared by the mobile bottom nav and the desktop rail.
 export const navItems = [
   { id: 'kasir', label: 'Kasir', to: '/', icon: CartIcon },
   { id: 'produk', label: 'Produk', to: '/produk', icon: BoxIcon },
-  { id: 'ai', label: 'Asisten', to: '/ai', icon: ChatIcon, center: true },
+  // Center button (Figma "AI"): photo stock counting, the only AI the team ships.
+  { id: 'ai', label: 'AI', to: '/ai', icon: CameraIcon, center: true },
   { id: 'stok', label: 'Stok', to: '/stok', icon: ClipboardIcon },
   { id: 'rekap', label: 'Rekap', to: '/rekap', icon: ChartIcon },
 ];
