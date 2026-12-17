@@ -11,9 +11,10 @@ const TERPAL = [terpalKunyit, terpalCanvas, terpalKunyit, terpalCanvas];
 
 /**
  * WarungCerdas mark: a shop awning with renceng hanging below. 104 x 115 px at scale 1.
- * animated = play the splash intro (roof, awning drop, renceng, wind). Without it the mark is static.
+ * animated = play the splash intro (roof, awning drop, renceng, wind). breeze = only the wind, once.
+ * Without either the mark is static.
  */
-export function Awning({ animated = false, className = '' }) {
+export function Awning({ animated = false, breeze = false, className = '' }) {
   return (
     <div aria-hidden="true" className={`relative h-[115px] w-[104px] ${className}`}>
       <div className={`absolute top-0 left-0 h-[9px] w-[104px] rounded-[4.5px] bg-kunyit ${animated ? 'animate-roof' : ''}`} />
@@ -22,7 +23,7 @@ export function Awning({ animated = false, className = '' }) {
           className={`absolute top-2 h-7 w-6 ${animated ? 'animate-terpal' : ''}`} style={{ left: 4 + 24 * i }} />
       ))}
       {RENCENG.map((r) => (
-        <div key={r.left} className={`absolute top-[30px] w-4 origin-top ${animated ? 'animate-sway' : ''}`}
+        <div key={r.left} className={`absolute top-[30px] w-4 origin-top ${animated ? 'animate-sway' : breeze ? 'animate-breeze' : ''}`}
           style={{ left: r.left, height: 10 + 15 * r.sachets, rotate: r.a[2], '--a1': r.a[0], '--a2': r.a[1], '--a3': r.a[2] }}>
           <div className={`relative size-full ${animated ? 'animate-renceng' : ''}`}>
             <span className="absolute top-0 left-[7.25px] h-2.5 w-[1.5px] bg-canvas/80" />
