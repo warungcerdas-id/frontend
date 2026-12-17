@@ -36,7 +36,7 @@ Format: `type(scope): summary`
 | `docs` | Documentation |
 | `chore` | Config, dependencies, everything else |
 
-Scope is optional and names the module: `kasir`, `produk`, `stok`, `rekap`, `dasbor`, `asisten`, `scan`, `auth`, `ui`, `api`, `ci`.
+Scope is optional and names the module: `kasir`, `produk`, `stok`, `rekap`, `dasbor`, `scan`, `auth`, `ui`, `api`, `ci`.
 
 Examples:
 

@@ -12,9 +12,10 @@ Capstone project, Asah 2026, team A26-CS184.
 |---|---|
 | Cashier (Kasir) | Product search, quick entry (`telur 2 kg, kopi 3`), weighed goods, saving transactions |
 | Products (Produk) | List, create, edit, and delete products |
-| Stock (Stok) | Stock list, batches and expiry dates, stock-in, physical stock check, photo scan (beta) |
+| Stock (Stok) | Stock list, batches and expiry dates, stock-in, physical stock check |
+| AI (center tab) | Count 8 packaged products from one photo (beta), link each detected SKU to a catalog product, open Stok masuk with the amount filled in |
 | Recap (Rekap) | Daily summary, transaction history, stock-in history, stock mutations, export |
-| Other | Dashboard, rule-based assistant (not AI), settings, user guide |
+| Other | Dashboard, settings, user guide |
 
 ## Stack
 
@@ -72,7 +73,7 @@ In mock mode, add `?mock=<scenario>` before the `#`, for example `/?mock=scanfai
 | `offline` | No network |
 | `loadfail` | Initial load failure |
 | `empty` | Empty data |
-| `aifail` | Assistant failure |
+| `aifail` | Product category/unit suggestion failure |
 | `scanfail` | Photo scan failure |
 | `scanempty` | Photo scan with no detections |
 
@@ -84,7 +85,7 @@ To test the real Axios path against a contract-shaped stub, run `node tests/e2e/
 |---|---|
 | `src/app/` | App shell, router, bottom navigation, splash screen |
 | `src/components/ui/` | Shared UI components (Button, Sheet, icons, ...) |
-| `src/features/` | One folder per module: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `asisten`, `auth` |
+| `src/features/` | One folder per module: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `auth` |
 | `src/lib/` | Formatting, date, and parsing helpers |
 | `src/services/` | HTTP client, backend contract adapters, mock data |
 | `tests/` | Unit tests; browser tests in `tests/e2e/` |
