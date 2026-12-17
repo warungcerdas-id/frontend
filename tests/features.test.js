@@ -61,6 +61,7 @@ test('status stok: urutan kedaluwarsa > hampir > menipis > belum dicatat > aman'
   assert.deepEqual(countFilters(rows), { all: 6, low: 2, near: 1, expired: 1, unrecorded: 2 });
   assert.equal(filterRows(rows, 'unrecorded').length, 2);
   assert.equal(filterRows(rows, 'all', 'gul').length, 1);
+  assert.deepEqual(filterRows(rows, 'all').map((r) => r.product.name), ['Mie', 'Minyak', 'Gula', 'Baru', 'Kopi', 'Air']);
   assert.equal(chipText(rows[0]), 'Kedaluwarsa');
   assert.equal(chipText(rows[5]), 'Habis');
   assert.equal(chipText({ ...rows[2], primary: 'unrecorded' }), 'Belum dicatat');
