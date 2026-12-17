@@ -6,7 +6,8 @@ import Sheet from '../../components/ui/Sheet.jsx';
 import { num } from '../../lib/format.js';
 import { errorText } from '../../lib/messages.js';
 import { api } from '../../services/index.js';
-import { matchProduct } from '../../services/scanService.js';
+import { findProduct } from '../../services/scanService.js';
+import { getScanLinks } from '../../services/settings.js';
 
 /**
  * Hitung barang dari satu foto. Hasilnya hanya saran: pengguna memeriksa dan mengubah dulu sebelum dipakai.
@@ -24,7 +25,8 @@ export default function ScanSheet({ products, mode, onUse, onClose }) {
     setState({ status: 'reading', name: file.name });
     try {
       const result = await api.scan.detect(file);
-      const items = result.items.map((i) => ({ ...i, product: matchProduct(i.name, products) }));
+      const links = getScanLinks(); // links the owner made on the AI tab
+      const items = result.items.map((i) => ({ ...i, product: findProduct(i, products, links) }));
       setState({ status: 'done', items, image: result.image });
     } catch (err) {
       setState({ status: 'error', message: errorText(err, 'Foto belum bisa dibaca. Coba lagi, atau isi manual.') });
@@ -66,7 +68,7 @@ export default function ScanSheet({ products, mode, onUse, onClose }) {
           ) : (
             <ListGroup label="Hasil foto">
               {state.items.map((i) => (
-                <Row key={i.sku} title={i.name} sub={i.product ? `Cocok dengan ${i.product.name}` : 'Belum ada di katalog'}
+                <Row key={i.sku} title={i.name} sub={i.product ? `Cocok dengan ${i.product.name}` : 'Belum terhubung. Hubungkan lewat menu AI.'}
                   right={num(i.amount)} chip={i.product ? null : <StatusChip tone="warn">Belum cocok</StatusChip>}
                   onClick={mode === 'pick' && i.product ? () => onUse([i]) : undefined} />
               ))}

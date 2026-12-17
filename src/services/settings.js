@@ -38,3 +38,24 @@ export function saveLastCheck(check) {
 export function getLastCheck() {
   try { return JSON.parse(localStorage.getItem(CHECK_KEY)); } catch { return null; }
 }
+
+// Photo scan: which catalog product each detected SKU belongs to, chosen by the owner.
+// The backend has no SKU field yet, so the links live on this device (photo scan plan, Task 1).
+const SCAN_LINKS_KEY = 'wc_scan_links';
+export function getScanLinks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SCAN_LINKS_KEY));
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  } catch {
+    return {};
+  }
+}
+/** true when saved. false when device storage is blocked or full. */
+export function saveScanLink(sku, productId) {
+  try {
+    localStorage.setItem(SCAN_LINKS_KEY, JSON.stringify({ ...getScanLinks(), [sku]: String(productId) }));
+    return true;
+  } catch {
+    return false;
+  }
+}

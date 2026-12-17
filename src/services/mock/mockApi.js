@@ -127,7 +127,9 @@ export function createMockApi({ scenario = null, delay = 500, seed = mockProduct
         if (scenario === 'scanempty') return { total: 0, items: [], image: null };
         return {
           total: 4,
-          items: [{ sku: 'aqua', name: 'Air mineral 600ml', amount: 3 }, { sku: 'mie', name: 'Mie instan', amount: 1 }],
+          // Real SKUs and display names from the AI contract. They do not match the mock catalog by name,
+          // so the owner links them once on the AI tab, as with the real shop catalog.
+          items: [{ sku: 'aqua_botol_600ml', name: 'Aqua Botol 600ml', amount: 3 }, { sku: 'indomie_mi_goreng_85g', name: 'Indomie Mi Goreng 85g', amount: 1 }],
           image: null,
         };
       },
