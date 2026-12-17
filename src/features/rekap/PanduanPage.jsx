@@ -39,7 +39,7 @@ const SECTIONS = [
   {
     title: 'AI foto (beta)',
     topics: [
-      ['Hitung barang dari foto', 'Buka tab AI, tekan Ambil atau pilih foto. Foto barang dengan label menghadap kamera dan cahaya terang. Jumlah tiap barang muncul dalam beberapa detik.'],
+      ['Hitung barang dari foto', 'Buka tab AI, tekan Ambil foto untuk memotret langsung, atau Pilih dari galeri untuk foto yang sudah ada. Foto barang dengan label menghadap kamera dan cahaya terang. Jumlah tiap barang muncul dalam beberapa detik.'],
       ['Barang yang dikenali', 'Saat ini AI baru mengenali 8 barang kemasan, misalnya Aqua 600ml, Indomie Mi Goreng, dan Teh Pucuk Harum. Daftar lengkapnya ada di tab AI. Hasilnya selalu saran: periksa dulu sebelum dicatat.'],
       ['Menghubungkan hasil ke produk', 'Kalau barang hasil foto bertanda Hubungkan, ketuk lalu pilih produk yang sama di katalog. Pilihan ini diingat untuk foto berikutnya.'],
       ['Memakai hasil foto', 'Ketuk barang untuk mencatatnya sebagai stok masuk, atau tekan Masukkan ke keranjang bila barangnya terjual. Jumlahnya masih bisa diubah sebelum disimpan.'],
