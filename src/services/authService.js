@@ -11,8 +11,14 @@ export const createApiAuthService = (http) => ({
     const { data } = await http.get('/auth/me');
     return data.data;
   },
-  // Membangunkan server Render yang tertidur (cold start).
+  // Wakes the sleeping Render server. A cold start was measured at ~38 s, longer than
+  // one 30 s attempt, so a timed-out first attempt is retried once.
   async wake() {
-    await http.get('/health', { timeout: WAKE_TIMEOUT_MS });
+    try {
+      await http.get('/health', { timeout: WAKE_TIMEOUT_MS });
+    } catch (error) {
+      if (error?.code !== 'TIMEOUT') throw error;
+      await http.get('/health', { timeout: WAKE_TIMEOUT_MS });
+    }
   },
 });
