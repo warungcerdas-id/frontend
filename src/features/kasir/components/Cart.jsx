@@ -72,6 +72,32 @@ export function CartSheet({ lines, saving, error, onQty, onSave, onClose }) {
   );
 }
 
+/** Desktop cart: fixed 400 px panel on the right (Figma D2, >= 1024 px). Replaces the cart bar and cart sheet. */
+export function CartPanel({ lines, saving, error, onQty, onSave }) {
+  return (
+    <aside aria-label="Keranjang" className="fixed inset-y-0 right-0 z-10 hidden w-[400px] flex-col border-l border-hairline bg-surface lg:flex">
+      <div className="flex items-baseline justify-between px-6 pt-7">
+        <h2 className="text-[20px] font-semibold">Keranjang</h2>
+        <span className="text-xs text-ink-3">{lines.length} barang</span>
+      </div>
+      <div className="flex-1 overflow-y-auto px-6">
+        {error && (
+          <p role="alert" className="mt-3 flex animate-shake gap-2 rounded-xl bg-danger-bg p-3 text-[13px] text-danger">
+            <AlertIcon className="size-5 shrink-0" />{error}
+          </p>
+        )}
+        {lines.length
+          ? <ul className="mt-2">{lines.map((l) => <CartLine key={l.productId} line={l} saving={saving} onQty={(q) => onQty(l.productId, q)} />)}</ul>
+          : <p className="mt-6 text-[13px] text-ink-3">Belum ada barang. Pilih dari daftar, atau ketik cepat di kolom cari.</p>}
+      </div>
+      <div className="px-6 pb-6">
+        <Total lines={lines} />
+        <Button busy={saving} disabled={!lines.length} onClick={onSave}>{error ? 'Coba lagi' : 'Simpan transaksi'}</Button>
+      </div>
+    </aside>
+  );
+}
+
 export function StockWarningSheet({ lines, shortages, saving, onQty, onContinue, onSave, onBack }) {
   const names = shortages.length === 1 ? shortages[0].name : `${shortages.length} barang`;
   const shortIds = new Set(shortages.map((s) => s.productId));
