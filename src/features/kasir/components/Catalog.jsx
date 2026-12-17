@@ -18,6 +18,8 @@ export function SearchBar({ value, onChange }) {
 function Status({ product }) {
   const tag = 'self-start rounded px-1.5 py-0.5 text-xs font-medium';
   const stock = `${num(product.stock)} ${product.unit}`;
+  // Recorded stock is used up. Selling is still possible (contract: saved as a correction), so say it plainly.
+  if (product.stock <= 0) return <span className={`${tag} bg-danger-bg text-danger`}>{product.stock < 0 ? `Stok tercatat ${stock}, perlu dicek` : 'Stok habis'}</span>;
   if (product.isExpired) return <span className={`${tag} bg-danger-bg text-danger`}>Kedaluwarsa</span>;
   if (product.nearExpiry) return <span className={`${tag} bg-warn-bg text-warn`}>Hampir kedaluwarsa</span>;
   if (product.stock <= product.lowStockThreshold) return <span className={`${tag} bg-warn-bg text-warn`}>Sisa {stock} · menipis</span>;
