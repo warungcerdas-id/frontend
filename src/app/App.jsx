@@ -7,6 +7,7 @@ import { api } from '../services/index.js';
 import { clearToken, getToken, onUnauthorized } from '../services/auth.js';
 import { USE_MOCK } from '../services/config.js';
 import BottomNav from './BottomNav.jsx';
+import NavRail from './NavRail.jsx';
 import { navigate, useLocation } from './router.jsx';
 import { routes } from './routes.jsx';
 import { matchRoute } from './routing.js';
@@ -67,17 +68,21 @@ function Outlet({ onLogout }) {
 
   if (!match) {
     return (
-      <main className="mx-auto max-w-md space-y-3 px-4 pt-16">
-        <Message title="Halaman tidak ketemu" text="Alamat ini tidak ada di WarungCerdas." actionLabel="Ke Kasir" onAction={() => navigate('/', { replace: true })} />
-      </main>
+      <div className="lg:pl-24">
+        <NavRail />
+        <main className="mx-auto max-w-md space-y-3 px-4 pt-16">
+          <Message title="Halaman tidak ketemu" text="Alamat ini tidak ada di WarungCerdas." actionLabel="Ke Kasir" onAction={() => navigate('/', { replace: true })} />
+        </main>
+      </div>
     );
   }
   const { route, params } = match;
   const Page = route.component;
   return (
-    <>
+    <div className="lg:pl-24">
+      <NavRail />
       <Page key={path} params={params} query={query} onLogout={onLogout} />
-      {route.tab && <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md"><BottomNav /></div>}
-    </>
+      {route.tab && <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md lg:hidden"><BottomNav /></div>}
+    </div>
   );
 }
