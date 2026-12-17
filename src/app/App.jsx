@@ -10,31 +10,60 @@ import NavRail from './NavRail.jsx';
 import { navigate, useLocation } from './router.jsx';
 import { routes } from './routes.jsx';
 import { matchRoute } from './routing.js';
+import Splash from './Splash.jsx';
 
 export default function App() {
   return <ToastProvider><Root /></ToastProvider>;
 }
 
+const INTRO_KEY = 'wc_intro_seen';
+const introSeen = () => { try { return sessionStorage.getItem(INTRO_KEY) === '1'; } catch { return false; } };
+const markIntroSeen = () => { try { sessionStorage.setItem(INTRO_KEY, '1'); } catch { /* private mode: replay next time */ } };
+
 function Root() {
-  // No splash screen: a POS has to open at once. No saved session = Login first, mock mode too,
-  // so the shop's data never shows before signing in.
-  const [phase, setPhase] = useState(() => (getToken() ? 'app' : 'login')); // login | app
+  // The splash covers the Render cold start (~38 s) when the app is first opened. It plays once per
+  // browser tab: a refresh during the shift opens straight away, so the till is never held up.
+  // No valid session = Login first, mock mode too, so the shop's data never shows before signing in.
+  const [intro] = useState(() => !introSeen());
+  const [phase, setPhase] = useState(() => (intro ? 'splash' : getToken() ? 'app' : 'login')); // splash | login | app
+  const [next, setNext] = useState(null); // where the splash goes once the session is known
+  const [introDone, setIntroDone] = useState(false);
+  const [fading, setFading] = useState(false); // splash fading out over the next screen
+  const [slow, setSlow] = useState(false);
   const [expired, setExpired] = useState(false);
 
   useEffect(() => onUnauthorized(() => { setExpired(true); setPhase('login'); }), []);
 
-  // Wake the Render server in the background (cold start ~38 s); API requests wait for it, so their
-  // 15 s timeout starts once it is up. A saved session is checked once: a rejected token returns to Login.
+  // Wake the server and check a saved session. API requests wait for the wake, so their 15 s timeout
+  // starts once the server is up. With the splash, it waits for both; without, it runs in the background.
   useEffect(() => {
-    api.auth.wake().catch(() => {});
-    if (!getToken()) return;
-    api.auth.me().catch((err) => {
-      if (err.code !== 'UNAUTHORIZED') return; // offline: each page shows its own message
-      clearToken();
-      setPhase('login');
-    });
-  }, []);
+    let live = true;
+    const slowTimer = intro ? setTimeout(() => live && setSlow(true), 4000) : null;
+    (async () => {
+      const waking = api.auth.wake().catch(() => {});
+      if (intro) await waking;
+      let target = 'login';
+      if (getToken()) {
+        try { await api.auth.me(); target = 'app'; } catch (err) {
+          if (err.code === 'UNAUTHORIZED') clearToken(); else target = 'app'; // offline: each page shows its own message
+        }
+      }
+      if (!live) return;
+      if (intro) setNext(target);
+      else if (target === 'login') setPhase('login');
+    })();
+    return () => { live = false; clearTimeout(slowTimer); };
+  }, [intro]);
 
+  useEffect(() => {
+    if (phase !== 'splash' || !next || !introDone) return;
+    markIntroSeen();
+    setPhase(next);
+    setFading(true);
+  }, [phase, next, introDone]);
+
+  const endIntro = useCallback(() => setIntroDone(true), []);
+  const endFade = useCallback(() => setFading(false), []);
   const logout = useCallback(() => {
     clearToken();
     setExpired(false);
@@ -42,8 +71,15 @@ function Root() {
     setPhase('login');
   }, []);
 
-  if (phase === 'login') return <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />;
-  return <Outlet onLogout={logout} />;
+  return (
+    <>
+      {phase === 'login' && <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />}
+      {phase === 'app' && <Outlet onLogout={logout} />}
+      {(phase === 'splash' || fading) && (
+        <Splash waiting={introDone && !next} slow={slow} leaving={phase !== 'splash'} onIntroEnd={endIntro} onLeft={endFade} />
+      )}
+    </>
+  );
 }
 
 function Outlet({ onLogout }) {

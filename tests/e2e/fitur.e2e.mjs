@@ -4,9 +4,9 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
 const browser = await chromium.launch();
 const results = [], errors = [];
 const DESKTOP = { width: 1440, height: 900 };
-// Mock mode needs a session like the real app. session: false = start signed out.
+// Mock mode needs a session like the real app. session: false = start signed out. Reduced motion skips the splash intro.
 async function check(no, name, fn, { hash = '/', query = '', viewport, session = true } = {}) {
-  const ctx = await browser.newContext({ ...(viewport ? { viewport } : { viewport: { width: 390, height: 800 }, hasTouch: true }) });
+  const ctx = await browser.newContext({ ...(viewport ? { viewport } : { viewport: { width: 390, height: 800 }, hasTouch: true }), reducedMotion: 'reduce' });
   if (session) await ctx.addInitScript(() => { if (!sessionStorage.getItem('e2e-started')) { sessionStorage.setItem('e2e-started', '1'); localStorage.setItem('wc_token', 'mock-token'); } });
   const page = await ctx.newPage(); page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => errors.push(`${no}: ${e.message}`));
@@ -95,7 +95,7 @@ await check('F14', 'AI: foto gagal dan foto kosong punya jalan keluar', async (p
   await see(p, /Produk tidak terdeteksi/);
 }, { hash: '/ai', query: '?mock=scanfail' });
 
-await check('F19', 'Tanpa sesi: langsung Login, Kasir tidak terbuka', async (p) => {
+await check('F19', 'Tanpa sesi: splash lalu Login, Kasir tidak terbuka', async (p) => {
   await p.getByLabel('Username').waitFor();
   if (await p.getByRole('navigation', { name: 'Menu utama' }).count()) throw new Error('app opened without login');
   await p.getByLabel('Username').fill('pakdede'); await p.getByLabel('Kata sandi').fill('salah');

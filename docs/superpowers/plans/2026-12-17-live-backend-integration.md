@@ -30,7 +30,7 @@
 
 - [ ] `.env`: `VITE_USE_MOCK=false`, `VITE_API_BASE_URL` = Render URL. Start `npm run dev`.
 - [ ] Walk each flow and note results in "Findings":
-  - [ ] The app opens at once (no splash) and wakes the server in the background (`/health`, up to 30 s, retried once); other requests wait for it, and Login says the server is waking after 5 s.
+  - [ ] First open in a tab: the splash covers the server wake (`/health`, up to 30 s, retried once) and shows the cold-start message. Refreshes open at once; requests wait for the wake, and Login says the server is waking after 5 s.
   - [ ] Login, wrong password, expired token -> back to login with cart kept.
   - [ ] Products: list, create, edit, delete, categories and units match backend enums.
   - [ ] Stock-in: create batch with and without expiry date; dispose batch.
@@ -78,4 +78,4 @@ Task 1 done 17 Dec 2026 against `api-contract.md` and `openapi.json` (backend `5
 | `GET /health` live | 200, cold start | 200 after 37.7 s (17 Dec 2026) | - | Exceeds the 30 s timeout; fixed by one retry (see note) |
 | `POST /products/suggest-meta` | AI suggests category and unit from a product name | Backend posts JSON `{product_name}` to `AI_SERVICE_URL/predict`, but the only AI service (`ai-service`, YOLOv11s) takes a multipart **photo** at `/predict` and has no text model. Every call ends in `fallback: true` | Backend + AI team | Ask Yasyfi and Hafiz: drop the AI wording or build a text model. Frontend must not label the result "AI" while it is a fallback |
 
-Note: the measured cold start (37.7 s) is longer than the 30 s `/health` timeout, so `/health` is retried once. The splash screen was removed (a POS must open at once); requests now wait for the wake instead, and Login shows "Server sedang bangun" after 5 s.
+Note: the measured cold start (37.7 s) is longer than the 30 s `/health` timeout, so `/health` is retried once. The splash plays once per browser tab so refreshes during a shift are instant; requests wait for the wake, and Login shows "Server sedang bangun" after 5 s.
