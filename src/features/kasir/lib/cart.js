@@ -31,3 +31,9 @@ export function refreshPrices(lines, products) {
     return p ? { ...l, unitPrice: p.price } : l;
   });
 }
+
+/**
+ * true when putting nextQty of this product in the cart goes past its recorded stock.
+ * Unknown stock is not judged here; the server checks it on save.
+ */
+export const exceedsStock = (product, nextQty) => Number.isFinite(product?.stock) && nextQty > product.stock;

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import BottomNav from '../../app/BottomNav.jsx';
 import { takeFlash } from '../../app/flash.js';
 import { navigate } from '../../app/router.jsx';
 import { AlertIcon, CheckIcon, OfflineIcon } from '../../components/ui/icons.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Sheet from '../../components/ui/Sheet.jsx';
 import Toast from '../../components/ui/Toast.jsx';
 import { CartBar, CartPanel, CartSheet, EmptyCartSheet, StockWarningSheet } from './components/Cart.jsx';
 import { CatalogMessage, CatalogSkeleton, CategoryChips, ProductGrid, SearchBar } from './components/Catalog.jsx';
@@ -12,7 +14,8 @@ import WeightSheet from './components/WeightSheet.jsx';
 import { useCart } from './hooks/useCart.js';
 import { useCheckout } from './hooks/useCheckout.js';
 import { useProducts } from './hooks/useProducts.js';
-import { addQty, findShortages, setQty } from './lib/cart.js';
+import { addQty, exceedsStock, findShortages, setQty } from './lib/cart.js';
+import { num } from './lib/format.js';
 import { isQuickInput } from './lib/quickInput.js';
 import { useIsDesktop } from '../../lib/useMedia.js';
 
@@ -40,6 +43,9 @@ export default function KasirPage() {
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState(null);
   const [weighing, setWeighing] = useState(null);
+  // Asked right when an item goes past its recorded stock, instead of only at save time.
+  const [overStock, setOverStock] = useState(null); // { product, qty, apply }
+  const confirmedOver = useRef(new Set()); // products the owner already said are on the shelf
   const [notice, setNotice] = useState(() => takeFlash()); // a message left by another screen before navigating here
 
   useEffect(() => {
@@ -54,7 +60,7 @@ export default function KasirPage() {
   const chips = [
     { id: 'favorit', label: 'Favorit', count: favorites.length },
     { id: 'semua', label: 'Semua', count: products.length },
-    ...categories.map((c) => ({ id: `cat:${c}`, label: c })),
+    ...categories.map((c) => ({ id: `cat:${c}`, label: c, count: products.filter((p) => p.category === c).length })),
   ];
 
   const term = query.trim();
@@ -70,12 +76,21 @@ export default function KasirPage() {
     setSuccess(null);
     cart.update(change);
   };
+  const inCart = (id) => cart.lines.find((l) => l.productId === id)?.qty ?? 0;
+  const guardStock = (product, qty, apply) => {
+    if (exceedsStock(product, qty) && !confirmedOver.current.has(product.id)) setOverStock({ product, qty, apply });
+    else apply();
+  };
   const pick = (product) => {
     if (saving) return;
     if (product.isWeighed) setWeighing(product);
-    else changeCart((lines) => addQty(lines, product, 1));
+    else guardStock(product, inCart(product.id) + 1, () => changeCart((lines) => addQty(lines, product, 1)));
   };
-  const changeQty = (id, qty) => changeCart((lines) => setQty(lines, id, qty));
+  const changeQty = (id, qty) => {
+    const apply = () => changeCart((lines) => setQty(lines, id, qty));
+    const product = products.find((p) => p.id === id);
+    if (qty > inCart(id)) guardStock(product, qty, apply); else apply();
+  };
 
   let content;
   if (status === 'loading') content = <CatalogSkeleton />;
@@ -115,7 +130,7 @@ export default function KasirPage() {
         {content}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 lg:right-[400px] lg:bottom-6 lg:left-24">
+      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 lg:right-[400px] lg:bottom-6 lg:left-24 xl:left-60">
         <div className="space-y-2 px-3">
           {(!online || stale) && <Toast icon={OfflineIcon} title="Koneksi terputus" text="Keranjang tidak hilang." actionLabel="Muat ulang" onAction={reload} />}
           {success && <Toast icon={CheckIcon} {...success} />}
@@ -133,8 +148,9 @@ export default function KasirPage() {
         <WeightSheet product={weighing} initialQty={cart.lines.find((l) => l.productId === weighing.id)?.qty}
           onClose={() => setWeighing(null)}
           onSubmit={(qty) => {
-            changeCart((lines) => (lines.some((l) => l.productId === weighing.id) ? setQty(lines, weighing.id, qty) : addQty(lines, weighing, qty)));
+            const product = weighing;
             setWeighing(null);
+            guardStock(product, qty, () => changeCart((lines) => (lines.some((l) => l.productId === product.id) ? setQty(lines, product.id, qty) : addQty(lines, product, qty))));
           }} />
       )}
       {sheet === 'cart' && !desktop && <CartSheet lines={cart.lines} saving={saving} error={error} onQty={changeQty} onSave={() => save()} onClose={() => setSheet(null)} />}
@@ -143,6 +159,28 @@ export default function KasirPage() {
           onContinue={() => save({ allowStockCorrection: true })} onSave={() => save()} onBack={() => setSheet('cart')} />
       )}
       {sheet === 'empty' && <EmptyCartSheet onClose={() => setSheet(null)} />}
+      {overStock && (
+        <OverStockSheet {...overStock} onClose={() => setOverStock(null)}
+          onConfirm={() => { confirmedOver.current.add(overStock.product.id); overStock.apply(); setOverStock(null); }} />
+      )}
     </>
+  );
+}
+
+/** Recorded stock is not enough. Selling stays possible (saved as a correction), but never silently. */
+function OverStockSheet({ product, qty, onConfirm, onClose }) {
+  const stock = `${num(product.stock)} ${product.unit}`;
+  return (
+    <Sheet label="Stok tercatat kurang" onClose={onClose}>
+      <h2 className="text-[17px] font-semibold">{product.stock <= 0 ? `Stok ${product.name} habis` : `Stok ${product.name} tinggal ${stock}`}</h2>
+      <p className="mt-1 mb-3 text-[13px] text-ink-2">
+        Tercatat {stock}, mau dijual {num(qty)} {product.unit}. Kalau barangnya memang ada di rak, tetap jual: selisihnya dicatat sebagai koreksi saat menyimpan.
+        Setelah itu catat lewat Stok masuk supaya angkanya benar lagi.
+      </p>
+      <div className="space-y-2">
+        <Button variant="outline" onClick={onClose}>Batal, jangan dijual</Button>
+        <Button onClick={onConfirm}>Barangnya ada, tetap jual</Button>
+      </div>
+    </Sheet>
   );
 }

@@ -5,7 +5,7 @@ export const navItems = [
   { id: 'kasir', label: 'Kasir', to: '/', icon: CartIcon },
   { id: 'produk', label: 'Produk', to: '/produk', icon: BoxIcon },
   // Center button (Figma "AI"): photo stock counting, the only AI the team ships.
-  { id: 'ai', label: 'AI', to: '/ai', icon: CameraIcon, center: true },
+  { id: 'ai', label: 'AI', railLabel: 'AI foto', to: '/ai', icon: CameraIcon, center: true },
   { id: 'stok', label: 'Stok', to: '/stok', icon: ClipboardIcon },
   { id: 'rekap', label: 'Rekap', to: '/rekap', icon: ChartIcon },
 ];

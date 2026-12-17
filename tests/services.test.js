@@ -4,6 +4,7 @@ import { createHttp } from '../src/services/http.js';
 import { createApiTransactionService } from '../src/services/transactionService.js';
 import { createApiProductService } from '../src/services/productService.js';
 import { createApiAuthService } from '../src/services/authService.js';
+import { AI_NOT_SET, createApiScanService } from '../src/services/scanService.js';
 import { ApiError } from '../src/services/errors.js';
 import { createMockApi } from '../src/services/mock/mockApi.js';
 import { createCheckout } from '../src/features/kasir/lib/checkout.js';
@@ -234,4 +235,13 @@ test('wake: one shared /health, other requests wait for it before their own time
   wakeUp();
   await Promise.all([waking, me]);
   assert.deepEqual(log, ['start /health', 'end /health', 'start /auth/me', 'end /auth/me']);
+});
+
+test('scan: no AI base URL means a clear error, never a guessed address', async () => {
+  const original = console.error; console.error = () => {};
+  try {
+    const scan = createApiScanService(undefined);
+    await scan.wake();
+    await assert.rejects(scan.detect(new Blob([''], { type: 'image/jpeg' })), (err) => err.code === 'VALIDATION' && err.message === AI_NOT_SET);
+  } finally { console.error = original; }
 });

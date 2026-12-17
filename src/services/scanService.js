@@ -33,7 +33,17 @@ export function validateImage(file) {
 }
 
 // Instance terpisah: layanan AI publik, jangan pernah mengirim token login pemilik ke sana.
+export const AI_NOT_SET = 'Layanan hitung foto belum diatur. Catat manual lewat Stok masuk.';
+
 export function createApiScanService(baseURL = AI_BASE_URL) {
+  if (!baseURL) {
+    // Deploy or .env without VITE_AI_BASE_URL: fail loudly instead of calling a guessed address.
+    console.error('VITE_AI_BASE_URL is not set, so photo scan is off.');
+    return {
+      async wake() {},
+      async detect() { throw new ApiError('VALIDATION', { message: AI_NOT_SET }); },
+    };
+  }
   const http = axios.create({ baseURL, timeout: 30000 });
 
   const toError = (error) => {
