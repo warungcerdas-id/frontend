@@ -26,3 +26,4 @@ export const HelpIcon = make('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.4a2.5 
 export const LogoutIcon = make('M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10');
 export const LockIcon = make('M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3');
 export const CameraIcon = make('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z');
+export const ImageIcon = make('M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01');

@@ -5,7 +5,7 @@ import { withQuery } from '../../app/routing.js';
 import Button from '../../components/ui/Button.jsx';
 import { ListGroup, ListSkeleton, Message, PickerSheet, Row, StatusChip } from '../../components/ui/Bits.jsx';
 import { Notice } from '../../components/ui/Form.jsx';
-import { AlertIcon, CameraIcon, CartIcon, CheckIcon } from '../../components/ui/icons.jsx';
+import { AlertIcon, CameraIcon, CartIcon, CheckIcon, ImageIcon } from '../../components/ui/icons.jsx';
 import { TabHeader, TabPage } from '../../components/ui/Page.jsx';
 import Sheet from '../../components/ui/Sheet.jsx';
 import { useToast } from '../../components/ui/ToastHost.jsx';
@@ -16,6 +16,7 @@ import { api } from '../../services/index.js';
 import { findProduct, KNOWN_SKUS } from '../../services/scanService.js';
 import { getScanLinks, saveScanLink } from '../../services/settings.js';
 import { appendToCart } from '../kasir/lib/cartStorage.js';
+import { usePhoto } from './usePhoto.jsx';
 
 /**
  * AI tab: count packaged goods from one photo (YOLOv11s detector, beta).
@@ -48,7 +49,6 @@ function Header() {
 
 function Scanner({ products }) {
   const toast = useToast();
-  const input = useRef(null);
   const [state, setState] = useState({ status: 'idle' }); // idle | reading | done | error
   const [links, setLinks] = useState(getScanLinks);
   const [sheet, setSheet] = useState(null); // { kind: 'actions' | 'link', sku }
@@ -71,7 +71,8 @@ function Scanner({ products }) {
     }
   }
 
-  const pickPhoto = () => input.current.click();
+  const photo = usePhoto(read);
+  const pickPhoto = photo.take;
   const items = state.status === 'done' ? state.items.map((i) => ({ ...i, product: findProduct(i, products, links) })) : [];
   const active = sheet && items.find((i) => i.sku === sheet.sku);
   const matched = items.filter((i) => i.product);
@@ -101,7 +102,7 @@ function Scanner({ products }) {
     <TabPage>
       <div className="space-y-3 lg:mx-auto lg:max-w-[1120px] lg:space-y-6">
         <Header />
-        <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { read(e.target.files?.[0]); e.target.value = ''; }} />
+        {photo.nodes}
 
         {state.status === 'idle' && (
           <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
@@ -110,7 +111,10 @@ function Scanner({ products }) {
               <Viewfinder />
               <h2 className="mt-4 text-[20px]/[26px] font-semibold tracking-[-0.01em] lg:text-[24px]/[30px]">Foto barang, AI yang menghitung</h2>
               <p className="mt-1 text-[15px] text-ink-2">Foto barang di rak atau di meja. Jumlah tiap barang muncul dalam beberapa detik.</p>
-              <Button onClick={pickPhoto} className="mt-4 min-h-14 text-base"><CameraIcon className="size-5" />Ambil atau pilih foto</Button>
+              <div className="mt-4 space-y-2">
+                <Button onClick={photo.take} className="min-h-14 text-base"><CameraIcon className="size-5" />Ambil foto</Button>
+                <Button variant="outline" onClick={photo.pick}><ImageIcon className="size-5" />Pilih dari galeri</Button>
+              </div>
               <p className="mt-2 hidden text-center text-xs text-ink-3 lg:block">Bisa juga seret foto ke kotak ini.</p>
             </section>
             <div className="space-y-3">
