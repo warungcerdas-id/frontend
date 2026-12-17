@@ -83,7 +83,7 @@ To test the real Axios path against a contract-shaped stub, run `node tests/e2e/
 
 | Path | Contents |
 |---|---|
-| `src/app/` | App shell, router, bottom navigation, desktop rail |
+| `src/app/` | App shell, router, splash screen, bottom navigation, desktop rail |
 | `src/components/ui/` | Shared UI components (Button, Sheet, icons, ...) |
 | `src/features/` | One folder per module: `kasir`, `produk`, `stok`, `scan`, `rekap`, `dasbor`, `auth` |
 | `src/lib/` | Formatting, date, and parsing helpers |
