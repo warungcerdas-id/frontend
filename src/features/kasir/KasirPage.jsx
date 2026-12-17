@@ -54,7 +54,7 @@ export default function KasirPage() {
   const chips = [
     { id: 'favorit', label: 'Favorit', count: favorites.length },
     { id: 'semua', label: 'Semua', count: products.length },
-    ...categories.map((c) => ({ id: `cat:${c}`, label: c })),
+    ...categories.map((c) => ({ id: `cat:${c}`, label: c, count: products.filter((p) => p.category === c).length })),
   ];
 
   const term = query.trim();
