@@ -11,7 +11,9 @@ const results = [];
 const errors = [];
 
 async function check(no, name, fn, { url = BASE, query = '', width = 390 } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: width < 500 });
+  const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: width < 500, reducedMotion: 'reduce' });
+  // Mock mode needs a session like the real app; the API-mode tests sign in themselves.
+  if (url === BASE) await context.addInitScript(() => { if (!sessionStorage.getItem('e2e-started')) { sessionStorage.setItem('e2e-started', '1'); localStorage.setItem('wc_token', 'mock-token'); } });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => errors.push(`${no}: ${e.message}`));

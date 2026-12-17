@@ -40,7 +40,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:5173. With `VITE_USE_MOCK=true` the app runs on simulated data, with no backend and no login.
+Open http://localhost:5173. With `VITE_USE_MOCK=true` the app runs on simulated data with no backend. Login is still required, as in the real app: any username with password `password123`.
 
 ## Environment variables
 

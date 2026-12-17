@@ -5,7 +5,6 @@ import { ToastProvider } from '../components/ui/ToastHost.jsx';
 import LoginPage from '../features/auth/LoginPage.jsx';
 import { api } from '../services/index.js';
 import { clearToken, getToken, onUnauthorized } from '../services/auth.js';
-import { USE_MOCK } from '../services/config.js';
 import BottomNav from './BottomNav.jsx';
 import NavRail from './NavRail.jsx';
 import { navigate, useLocation } from './router.jsx';
@@ -13,42 +12,46 @@ import { routes } from './routes.jsx';
 import { matchRoute } from './routing.js';
 import Splash from './Splash.jsx';
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export default function App() {
   return <ToastProvider><Root /></ToastProvider>;
 }
 
 function Root() {
   const [phase, setPhase] = useState('splash'); // splash | login | app
+  const [next, setNext] = useState(null); // where the splash goes once the session is known
+  const [introDone, setIntroDone] = useState(false);
+  const [fading, setFading] = useState(false); // splash fading out over the next screen
   const [slow, setSlow] = useState(false);
   const [expired, setExpired] = useState(false);
 
   useEffect(() => onUnauthorized(() => { setExpired(true); setPhase('login'); }), []);
 
-  // Splash: bangunkan server (cold start sampai 30 detik) lalu periksa sesi.
+  // Splash: wake the server (cold start up to 30 s), then check the session. No valid session = login first,
+  // in mock mode too, so the shop's data never opens without signing in.
   useEffect(() => {
-    if (phase !== 'splash') return undefined;
     let live = true;
-    const started = Date.now();
     const slowTimer = setTimeout(() => live && setSlow(true), 4000);
     (async () => {
-      let next = 'login';
-      if (USE_MOCK) next = 'app';
-      else {
-        await api.auth.wake().catch(() => {});
-        if (getToken()) {
-          try { await api.auth.me(); next = 'app'; } catch (err) {
-            if (err.code === 'UNAUTHORIZED') clearToken(); else next = 'app'; // tidak ada sinyal: halaman menampilkan pesannya sendiri
-          }
+      let target = 'login';
+      await api.auth.wake().catch(() => {});
+      if (getToken()) {
+        try { await api.auth.me(); target = 'app'; } catch (err) {
+          if (err.code === 'UNAUTHORIZED') clearToken(); else target = 'app'; // offline: each page shows its own message
         }
       }
-      await sleep(Math.max(0, (USE_MOCK ? 400 : 900) - (Date.now() - started)));
-      if (live) setPhase(next);
+      if (live) setNext(target);
     })();
     return () => { live = false; clearTimeout(slowTimer); };
-  }, [phase]);
+  }, []);
 
+  useEffect(() => {
+    if (phase !== 'splash' || !next || !introDone) return;
+    setPhase(next);
+    setFading(true);
+  }, [phase, next, introDone]);
+
+  const endIntro = useCallback(() => setIntroDone(true), []);
+  const endFade = useCallback(() => setFading(false), []);
   const logout = useCallback(() => {
     clearToken();
     setExpired(false);
@@ -56,9 +59,15 @@ function Root() {
     setPhase('login');
   }, []);
 
-  if (phase === 'splash') return <Splash slow={slow} />;
-  if (phase === 'login') return <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />;
-  return <Outlet onLogout={logout} />;
+  return (
+    <>
+      {phase === 'login' && <LoginPage expired={expired} onLoggedIn={() => { setExpired(false); setPhase('app'); }} />}
+      {phase === 'app' && <Outlet onLogout={logout} />}
+      {(phase === 'splash' || fading) && (
+        <Splash waiting={introDone && !next} slow={slow} leaving={phase !== 'splash'} onIntroEnd={endIntro} onLeft={endFade} />
+      )}
+    </>
+  );
 }
 
 function Outlet({ onLogout }) {

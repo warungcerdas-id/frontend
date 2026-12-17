@@ -1,19 +1,12 @@
+import { Awning } from '../components/ui/Brand.jsx';
 import { SlidersIcon } from '../components/ui/icons.jsx';
 import { navItems, tabOf } from './navItems.js';
 import { Link, useLocation } from './router.jsx';
 
 const settingsPaths = ['pengaturan', 'panduan'];
 
-function Logo() {
-  return (
-    <svg viewBox="0 0 72 72" className="size-11 text-kunyit" fill="none" aria-hidden="true">
-      <path d="M8 28 16 10h40l8 18z" fill="currentColor" />
-      <path d="M26 10l-3 18M36 10v18M46 10l3 18" className="stroke-ink" strokeWidth="3" />
-      <path d="M8 28q7 9 14 0 7 9 14 0 7 9 14 0 7 9 14 0z" fill="currentColor" />
-      <path d="M13 38v24h46V38M30 62V48h12v14" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-    </svg>
-  );
-}
+// Figma rail: the same awning mark as the splash, about 44 px wide.
+const Logo = () => <span className="block h-12 w-11"><Awning className="origin-top-left scale-[0.42]" /></span>;
 
 function RailLink({ to, label, icon: Icon, current, center }) {
   let iconClass = 'h-10 w-14 rounded-xl';
