@@ -61,7 +61,7 @@ const tones = {
   warn: 'bg-warn-bg text-warn',
   danger: 'bg-danger-bg text-danger',
   info: 'bg-sunken text-ink-2',
-  ok: 'bg-[#E3F3EA] text-daun',
+  ok: 'bg-daun-tint text-daun',
 };
 
 export function Notice({ tone = 'warn', icon = true, children, role }) {

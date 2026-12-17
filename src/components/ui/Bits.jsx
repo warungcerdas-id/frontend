@@ -5,7 +5,7 @@ import Sheet from './Sheet.jsx';
 const chipTones = {
   danger: 'bg-danger-bg text-danger',
   warn: 'bg-warn-bg text-warn',
-  ok: 'bg-[#E3F3EA] text-daun',
+  ok: 'bg-daun-tint text-daun',
   muted: 'bg-sunken text-ink-2',
 };
 
